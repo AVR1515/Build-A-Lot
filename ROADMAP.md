@@ -1,0 +1,135 @@
+# ROADMAP — "Plotwise" (título de trabajo)
+
+Juego web de estrategia/gestión de bienes raíces en tiempo real, inspirado en las **mecánicas** del género popularizado por Build-a-lot. Es un juego **original**: nombre, arte, personajes, niveles, textos y música propios. Las mecánicas (comprar solares, construir, mejorar, vender/alquilar, gestionar recursos y metas por nivel) no están protegidas; el arte, nombres y audio sí, por eso se crean desde cero.
+
+Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin backend al inicio (guardado en localStorage/IndexedDB). Audio con Web Audio. Desplegable como sitio estático.
+
+---
+
+## 0. Resumen de investigación
+
+**Fuentes consultadas:** solo resultados de búsqueda (Wikipedia, GiantBomb, Gamezebo, Casual Game Guides, wiki de fandom). Las páginas completas no se pudieron abrir (la red de esta sesión las bloquea), así que lo de abajo sale de extractos y es **parcial**. Los números exactos hay que verificarlos o rebalancearlos jugando.
+
+**Mecánicas confirmadas por las fuentes:**
+- Se compran solares vacíos, se construyen casas, se mejoran (hasta 4 mejoras; la cuarta requiere permiso) y se **venden** (flip) o se **alquilan** (renta).
+- Recursos: **dinero, materiales y trabajadores**. Impuestos a la propiedad y reparaciones consumen dinero/materiales.
+- Edificios funcionales: **Taller** (acelera construcción, mejora y reparación; permite inspecciones; ~900 materiales y 3 trabajadores), **Aserradero** (materiales ~50% más baratos; permite comprar permisos de mejora). Otros (banco, etc.) con metas del tipo "tener 1 banco", "banco que dona a caridad".
+- Casas con calificación de estrellas; vender a 2★ suele ser más rentable que a 3★. La renta es proporcional a lo invertido.
+- Modo **Carrera** (35 niveles en 8 barrios de 3–5 niveles cada uno) y modo **Casual** (cada pueblo por separado).
+- Cada nivel tiene **objetivos** (ej.: ingreso por renta de $X, poseer N edificios de cierto tipo) y un tiempo/estrellas de eficiencia.
+
+**Por confirmar/diseñar nosotros:** tabla exacta de edificios, costos, tiempos, lista de metas por nivel, bonos, logros. Se definirán como datos propios en JSON (ver Fase 2).
+
+---
+
+## Fase 1 — Diseño y fundamentos (GDD)
+- [ ] Documento de diseño: bucle central, economía, condiciones de victoria/derrota, progresión.
+- [ ] Nombre definitivo, identidad visual, paleta, tono (todo original).
+- [ ] Decisiones técnicas: Canvas vs PixiJS, TypeScript, estructura de carpetas, resolución, soporte móvil/táctil.
+- [ ] Vista del juego: mapa isométrico o top-down en cuadrícula; cámara fija vs scroll.
+- [ ] Repo, Vite, linting, formato, CI y despliegue estático.
+
+## Fase 2 — Motor y modelo de datos
+- [ ] Bucle de juego con reloj fijo, pausa y velocidades (x1/x2).
+- [ ] Mapa en cuadrícula: solares, caminos, obstáculos (árboles, rocas).
+- [ ] Modelo de entidades: Solar, Edificio, Trabajador, Orden de trabajo.
+- [ ] Datos en JSON: edificios, casas, mejoras, niveles, barrios, logros (editable sin tocar código).
+- [ ] Sistema de eventos y estado serializable (base para guardado).
+
+## Fase 3 — Economía y recursos
+- [ ] Dinero, materiales, trabajadores disponibles/ocupados.
+- [ ] Costos de compra de solares, construcción, mejora, reparación.
+- [ ] Impuestos periódicos y desgaste/deterioro de edificios.
+- [ ] Renta periódica por casa; precio de venta según estrellas y valor invertido.
+- [ ] Hoja de balance para tunear números.
+
+## Fase 4 — Casas y construcción
+- [ ] Varios tipos de casa (≥6) con costo, tiempo, renta base y tamaño distintos.
+- [ ] Cola de construcción: asignar trabajador, desplazamiento, progreso visible.
+- [ ] Mejoras en 4 pasos (la 4.ª con permiso), con cambio visual por paso.
+- [ ] Sistema de estrellas/calidad; vender vs alquilar; demolición.
+- [ ] Reparaciones y mantenimiento.
+
+## Fase 5 — Edificios funcionales
+- [ ] Taller (velocidad de obra, inspecciones), Aserradero (abarata materiales, permisos).
+- [ ] Banco, tienda de materiales, oficina de permisos, centro de formación (más trabajadores).
+- [ ] Edificios comunitarios y de caridad (bonos y metas).
+- [ ] Edificios decorativos/parques que suben el valor del vecindario.
+- [ ] Reglas de requisitos y sinergias entre edificios.
+
+## Fase 6 — Trabajadores e IA
+- [ ] Pathfinding (A*) por calles/solares.
+- [ ] Asignación automática de tareas y prioridades.
+- [ ] Animaciones de trabajo, descanso, estados (ocupado/libre).
+- [ ] Contratación y límites de cuadrilla.
+
+## Fase 7 — Niveles, objetivos y progresión
+- [ ] Sistema de objetivos configurables (renta, nº de edificios, dinero, tiempo, etc.).
+- [ ] Objetivos principales y opcionales; estrellas por eficiencia/tiempo.
+- [ ] Modo Carrera: 8 barrios, ~35 niveles originales con dificultad creciente.
+- [ ] Modo Casual: cada pueblo suelto, sin presión de progresión.
+- [ ] Pantallas de nivel completado/fallido, reintento, mapa de campaña.
+- [ ] Tutorial guiado en los primeros niveles.
+
+## Fase 8 — Eventos y sistemas adicionales
+- [ ] Eventos aleatorios (clima, inspecciones, bonos de mercado, crisis).
+- [ ] Inspecciones y multas.
+- [ ] Bonificaciones y power-ups temporales.
+- [ ] Logros y estadísticas globales.
+
+## Fase 9 — Interfaz y experiencia
+- [ ] HUD: dinero, materiales, trabajadores, objetivos, reloj.
+- [ ] Menús: principal, opciones, selección de modo/nivel, pausa, ayuda.
+- [ ] Panel contextual por solar/edificio con acciones y tooltips.
+- [ ] Atajos de teclado, soporte táctil, diseño responsive.
+- [ ] Localización (ES/EN) desde el inicio.
+
+## Fase 10 — Arte y animación (original)
+- [ ] Guía de estilo y hoja de sprites propia (casas, edificios, terreno, personajes, UI).
+- [ ] Variantes visuales por mejora y por barrio/temática.
+- [ ] Efectos: construcción, humo, monedas, clima, día/noche opcional.
+- [ ] Iconografía y animaciones de UI.
+- [ ] *Necesito de ti:* preferencia de estilo (cartoon, pixel art, low‑poly) y si quieres generar arte con IA o aportar el tuyo.
+
+## Fase 11 — Audio (original)
+- [ ] Música de menú y por barrio; efectos de UI, obra, venta, objetivo cumplido.
+- [ ] Mezcla, volúmenes, silencio, carga diferida.
+
+## Fase 12 — Guardado y persistencia
+- [ ] Autoguardado, múltiples perfiles/ranuras, progreso de campaña.
+- [ ] Versionado de saves y migraciones.
+- [ ] Exportar/importar partida.
+
+## Fase 13 — Calidad y balance
+- [ ] Pruebas unitarias de economía y reglas; pruebas E2E con Playwright.
+- [ ] Playtests de los 35 niveles; ajuste de dificultad y números.
+- [ ] Rendimiento (60 fps, móviles), accesibilidad (contraste, daltonismo, teclado).
+- [ ] Corrección de bugs, casos límite, guardado corrupto.
+
+## Fase 14 — Lanzamiento v1.0 (juego 100% jugable)
+- [ ] Todos los modos, niveles, tutorial, logros y audio completos.
+- [ ] Despliegue (GitHub Pages/Cloudflare Pages), dominio, analítica opcional.
+- [ ] Página de presentación y créditos.
+
+## Fase 15 — Expansión (tu versión propia)
+- [ ] Nuevos barrios/ciudades, edificios y temáticas.
+- [ ] Editor de niveles y mapas.
+- [ ] Modo desafío/infinito, tablas de clasificación, multijugador opcional.
+- [ ] Moddabilidad vía JSON.
+
+---
+
+## Hitos jugables
+| Hito | Contenido | Resultado |
+|---|---|---|
+| M1 | Fases 1–3 | Mapa, recursos y una casa construible |
+| M2 | Fases 4–6 | Bucle completo construir→mejorar→vender/alquilar con trabajadores |
+| M3 | Fase 7 + 9 | Primeros 10 niveles con menús y objetivos |
+| M4 | Fases 8, 10–12 | Campaña completa con arte, audio y guardado |
+| M5 | Fases 13–14 | v1.0 pulida y publicada |
+
+## Qué necesito de ti
+1. Estilo visual preferido y si aportas arte/sonido o los generamos.
+2. Si tienes capturas o videos del original, úsalos solo como **referencia de mecánicas**; mis fuentes no pudieron abrirse por completo y me ayudarían a afinar la tabla de edificios y metas.
+3. Plataforma objetivo: ¿escritorio, móvil o ambos?
+4. Idioma principal (ES/EN) y nombre final del juego.
