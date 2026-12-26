@@ -165,8 +165,8 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Cuadrillas: las casas grandes ocupan varios trabajadores a la vez (escala propia: rancho 1, colonial 2, tudor 2, mansión 3, castillo 4).
 - ✅ Banco: paga interés sobre el dinero (2 % por ciclo, con tope) en vez de subir rentas.
 - ✅ Atractivo (appeal): pintar/ajardinar (+5 c/u), parque/fuente/pista (+10) y edificios culturales (+5) a los vecinos suben renta y valor; el taller resta 5. Cara sonriente/triste sobre cada casa y meta de atractivo.
-- ✅ Edificios culturales (correos, biblioteca, museo, cine, pista de hielo) como metas de nivel. ⬜ Puerto deportivo y tienda de surf.
-- ⬜ Demoler casas, permisos que exigen Aserradero, "Entrenamiento de eficiencia" del Taller.
+- ✅ Edificios culturales (correos, biblioteca, museo, cine, pista de hielo) como metas de nivel. ✅ Puerto deportivo (con veleros) y tienda de surf (costa).
+- ✅ Demoler edificios (con confirmación), permiso de 4.ª estrella que exige Aserradero (meta explícita en niveles de 4★), entrenamiento de eficiencia del Taller (obras −20 %).
 
 ### Hallazgos del video del tutorial
 - ✅ Mensaje del alcalde al empezar cada nivel (retrato, globo y metas), globos del tutorial con el alcalde y botón «Saltar tutorial».

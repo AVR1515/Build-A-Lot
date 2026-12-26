@@ -57,8 +57,10 @@ export function makeLevel(id: number): Level {
   goals.push({ t: 'stars', n: nStars, stars: 2 + (id >= 12 ? 1 : 0) + (id >= 24 ? 1 : 0) });
   const special: Kind[] = ['taller', 'aserradero', 'banco', hood >= 3 ? 'mansion' : 'colonial', hood >= 4 ? 'castillo' : 'tudor'];
   goals.push({ t: 'count', kind: special[j], n: 1 + (id >= 26 && j >= 3 ? 1 : 0) });
-  if (j === 3) goals.push({ t: 'count', kind: (['correos', 'biblioteca', 'museo', 'pista', 'cine', 'biblioteca', 'museo'] as Kind[])[hood], n: 1 });
+  if (j === 3) goals.push({ t: 'count', kind: (['correos', 'biblioteca', 'museo', 'pista', 'cine', 'puerto', 'museo'] as Kind[])[hood], n: 1 });
+  if (hood === 5 && j === 0) goals.push({ t: 'count', kind: 'surf', n: 1 });
   if (j === 1 && hood >= 1) goals.push({ t: 'appeal', n: 16 + hood * 5 });
+  if (goals[0].t === 'stars' && goals[0].stars >= 4 && !goals.some(x => x.t === 'count' && x.kind === 'aserradero')) goals.push({ t: 'count', kind: 'aserradero', n: 1 }); // el permiso de 4 estrellas exige Aserradero
   if (id >= 2) goals.push({ t: 'noEmpty' });
   goals.push({ t: 'rent', n: round(7000 * H.mult * (1 + id * 0.05)) });
 
@@ -69,7 +71,7 @@ export function makeLevel(id: number): Level {
   };
 }
 
-const ALL_KINDS: Kind[] = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente', 'correos', 'biblioteca', 'museo', 'cine', 'pista'];
+const ALL_KINDS: Kind[] = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente', 'correos', 'biblioteca', 'museo', 'cine', 'pista', 'puerto', 'surf'];
 /** Modo Desafío: rondas infinitas, cada una más cara y exigente. */
 export function makeChallenge(n: number): Level {
   const base = makeLevel((n * 4 + 3) % TOTAL_LEVELS), k = 1 + 0.1 * n;

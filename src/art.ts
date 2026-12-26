@@ -1,6 +1,6 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista';
+export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -22,6 +22,8 @@ export const STYLE: Record<Kind, Style> = {
   biblioteca: { floors: 2, w: 132, wall: '#cdbf9f', roof: '#2f6a5a', trim: '#f8f1dc', door: '#4a2f1a', rh: 10, tex: 'stone' },
   museo:      { floors: 2, w: 146, wall: '#e4dcc8', roof: '#8a3b2a', trim: '#ffffff', door: '#2a2a3a', rh: 12, tex: 'stone' },
   cine:       { floors: 2, w: 128, wall: '#c8423a', roof: '#2a2a36', trim: '#f6e8c8', door: '#2a2a36', rh: 8, tex: 'stucco' },
+  puerto:     { floors: 1, w: 120, wall: '#7a5a38', roof: '#6fa8c8', trim: '#fff', door: '#000', rh: 10, tex: 'wood' },
+  surf:       { floors: 1, w: 104, wall: '#58c4c8', roof: '#e8745a', trim: '#fff6dc', door: '#2a5a7a', rh: 24, tex: 'wood' },
   pista:      { floors: 1, w: 120, wall: '#cfe6f0', roof: '#6fa8c8', trim: '#fff', door: '#000', rh: 10, tex: 'stucco' },
   parque:     { floors: 1, w: 120, wall: '#6fae44', roof: '#3f8a34', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
   castillo:   { floors: 2, w: 140, wall: '#b7bac4', roof: '#2f5fa8', trim: '#e6e8ee', door: '#4a3320', rh: 0, tex: 'stone', tower: true },
@@ -122,6 +124,7 @@ export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: num
   if (kind === 'parque') { drawPark(c, t, v); return; }
   if (kind === 'fuente') { drawFountain(c, t, v); return; }
   if (kind === 'pista') { drawRink(c, t, v); return; }
+  if (kind === 'puerto') { drawMarina(c, t, v); return; }
   const night = NIGHT > 0.45 ? 1 : 0, key = `${kind}|${stars}|${v}|${THEME}|${night}`;
   let sp = SPR.get(key);
   const D = bdims(kind, stars);
@@ -447,4 +450,23 @@ export function drawFace(c: CanvasRenderingContext2D, ap: number) {
   c.strokeStyle = '#222'; c.lineWidth = 1.3; c.beginPath(); if (good) c.arc(0, 0.5, 4, 0.2, Math.PI - 0.2); else c.arc(0, 6, 4, Math.PI + 0.3, -0.3); c.stroke();
   c.font = 'bold 8px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 2; const s = (ap > 0 ? '+' : '') + ap; c.strokeText(s, 0, 17); c.fillText(s, 0, 17);
   c.restore();
+}
+
+function drawMarina(c: CanvasRenderingContext2D, t: number, v: number) {
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(4, 8, 94, 28, 0, 0, 7); c.fill();
+  c.fillStyle = vgrad(c, -24, 30, '#8fe0e8', '#2f8fc0'); c.beginPath(); c.ellipse(0, 3, 88, 25, 0, 0, 7); c.fill();       // agua
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { const x = -60 + i * 22, y = -4 + (i % 3) * 9 + Math.sin(t * 2 + i) * 1.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 6, y - 3, x + 12, y); c.stroke(); }
+  c.fillStyle = '#8a6a3c'; c.fillRect(-84, 14, 168, 7); c.fillStyle = '#6a4a22'; for (let x = -82; x < 82; x += 9) c.fillRect(x, 14, 1.2, 7);   // muelle principal
+  c.fillStyle = '#8a6a3c'; for (const px of [-40, 4, 48]) { c.fillRect(px, -10, 6, 26); c.fillStyle = '#6a4a22'; for (let y = -8; y < 14; y += 6) c.fillRect(px, y, 6, 1); c.fillStyle = '#8a6a3c'; } // pantalanes
+  const boats: [number, string, string][] = [[-58, '#e4452f', '#fff'], [-14, '#2f6fb5', '#f2c230'], [26, '#f2c230', '#2f6fb5']];
+  boats.forEach(([bx, hc, sc], i) => { const bob = Math.sin(t * 1.6 + i * 2) * 1.6; c.save(); c.translate(bx + 3, -1 + bob); c.rotate(Math.sin(t * 1.3 + i) * 0.04);
+    c.fillStyle = hc; c.beginPath(); c.moveTo(-17, -2); c.lineTo(17, -2); c.lineTo(11, 8); c.lineTo(-12, 8); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#fff'; c.fillRect(-17, -3.5, 34, 2);
+    c.strokeStyle = '#6a5a4a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -3); c.lineTo(0, -34); c.stroke();
+    c.fillStyle = sc; c.beginPath(); c.moveTo(1, -32); c.lineTo(15, -6); c.lineTo(1, -6); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.stroke();
+    c.fillStyle = '#f6f2e6'; c.beginPath(); c.moveTo(-1, -28); c.lineTo(-11, -6); c.lineTo(-1, -6); c.closePath(); c.fill(); c.stroke(); c.restore(); });
+  for (const sx of [-82, 82]) { c.strokeStyle = '#333'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(sx, 16); c.lineTo(sx, -26); c.stroke(); c.fillStyle = NIGHT > 0.45 ? '#ffe9a8' : '#f6ecc0'; c.beginPath(); c.arc(sx, -29, 4.2, 0, 7); c.fill(); }
+  c.fillStyle = '#f6efe0'; c.fillRect(56, 2, 26, 15); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(53, 2); c.lineTo(69, -8); c.lineTo(85, 2); c.fill(); c.fillStyle = '#2f5fa8'; c.fillRect(62, 8, 7, 9);  // caseta
+  void v; c.restore();
 }

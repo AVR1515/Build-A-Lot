@@ -11,6 +11,7 @@ interface Lot {
   issue: null | { kind: IssueKind; cost: number }; insp?: boolean; paint?: boolean; garden?: boolean; selling?: { t: number; total: number };
 }
 interface Game {
+  trained?: boolean;
   delivery?: { n: number; t: number; total: number };
   custom?: EditorData;
   mode?: 'challenge' | 'creative' | 'custom' | 'editor'; round?: number; theme?: Theme;
@@ -35,6 +36,8 @@ const BASE: Record<Kind, { name: string; cost: number; mat: number; time: number
   biblioteca: { name: 'Biblioteca',  cost: 22000, mat: 70,  time: 10, bp: 7000 },
   museo:      { name: 'Museo',       cost: 34000, mat: 110, time: 12, bp: 11000 },
   cine:       { name: 'Cine',        cost: 28000, mat: 90,  time: 11, bp: 9000 },
+  puerto:     { name: 'Puerto deportivo', cost: 26000, mat: 80, time: 11, bp: 8000 },
+  surf:       { name: 'Tienda de surf', cost: 14000, mat: 45, time: 8, bp: 4000 },
   pista:      { name: 'Pista de hielo', cost: 18000, mat: 60, time: 9, bp: 5000 },
   parque:     { name: 'Parque',      cost: 15000, mat: 40,  time: 8,  bp: 6000 },
   taller:     { name: 'Taller',      cost: 25000, mat: 100, time: 14, bp: 0 },
@@ -79,20 +82,21 @@ const cost = (k: Kind) => P(BASE[k].cost);
 const bpCost = (k: Kind) => P(BASE[k].bp);
 const has = (k: Kind) => g.lots.some(l => l.state === 'edif' && l.kind === k);
 /** Trabajadores que ocupa construir cada edificio (como en el original: las casas grandes necesitan cuadrillas). */
-const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor: 2, mansion: 3, castillo: 4, taller: 2, aserradero: 2, banco: 2, parque: 1, fuente: 1, correos: 2, biblioteca: 2, museo: 3, cine: 3, pista: 2 };
+const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor: 2, mansion: 3, castillo: 4, taller: 2, aserradero: 2, banco: 2, parque: 1, fuente: 1, correos: 2, biblioteca: 2, museo: 3, cine: 3, pista: 2, puerto: 2, surf: 1 };
 const crew = (k: Kind) => CREW[k] ?? 1;
 const free = () => g.workers - g.lots.reduce((a, l) => a + (l.job ? l.job.w ?? 1 : 0), 0);
 const matPrice = () => P(has('aserradero') ? 500 : 1000);
 const hireCost = (n: number) => Math.round([0, 3000, 5500, 8000][n] * lv.mult * (has('taller') ? 0.8 : 1) / 100) * 100;
-const buildTime = (t: number) => t * (has('taller') ? 0.6 : 1);
-const permitFee = () => P(has('aserradero') ? 3000 : 6000);
+const buildTime = (t: number) => t * (has('taller') ? 0.6 : 1) * (g.trained ? 0.8 : 1);
+const permitFee = () => P(3000);
+const canPermit = () => has('aserradero');
 const upCost = (l: Lot) => {
   const b = BASE[l.kind!];
   return { money: Math.round(cost(l.kind!) * 0.4 * (l.stars + 1) / 100) * 100 + (l.stars === 3 ? permitFee() : 0), mat: Math.round(b.mat * 0.3 * (l.stars + 1)), time: buildTime(b.time * 0.7 + l.stars * 2) };
 };
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
 /** Atractivo: pintar/ajardinar (+5 c/u), edificios recreativos y culturales vecinos suman; el taller resta. */
-const AP_SRC: Record<string, number> = { parque: 10, fuente: 10, pista: 10, correos: 5, biblioteca: 5, museo: 5, cine: 5, taller: -5 };
+const AP_SRC: Record<string, number> = { parque: 10, fuente: 10, pista: 10, puerto: 10, surf: 5, correos: 5, biblioteca: 5, museo: 5, cine: 5, taller: -5 };
 const neighbors = (l: Lot) => g.lots.filter(o => o !== l && Math.abs(o.by - l.by) < 90 && Math.abs(o.cx - l.cx) < 270);
 const appealOf = (l: Lot): number => {
   if (l.state === 'venta' || l.state === 'propio' || !l.kind || !isHouse(l.kind)) return 0;
@@ -162,7 +166,7 @@ const top = $('top'), bottom = $('bottom'), overlay = $('overlay'), screenEl = $
 type Tab = 'money' | 'workers' | 'mats' | 'plans';
 let tab: Tab = 'money';
 let selected: Lot | null = null;
-let sellArm = -1, sellTimer: number | undefined;
+let sellArm = -1, sellTimer: number | undefined, demoArm = -1, demoTimer: number | undefined;
 let speed = 1;
 const floats: { x: number; y: number; txt: string; t: number }[] = [];
 let toastH: number | undefined;
@@ -448,6 +452,7 @@ const act = {
   },
   upgrade(l: Lot) {
     if (l.selling) return;
+    if (l.stars === 3 && !canPermit()) return say('El permiso de 4 estrellas exige tener un Aserradero');
     if (free() <= 0) return noWorker();
     const c = upCost(l); if (!spend(c.money, c.mat)) return;
     l.invested += c.money; l.state = 'obra'; l.job = { type: 'upgrade', t: c.time, total: c.time }; sfx('build');
@@ -460,6 +465,17 @@ const act = {
   },
   paint(l: Lot) { if (l.paint || l.selling) return; if (!spend(P(2000), 15)) return; l.paint = true; sfx('done'); },
   garden(l: Lot) { if (l.garden || l.selling) return; if (!spend(P(3000), 20)) return; l.garden = true; sfx('done'); },
+  train() {
+    if (!has('taller')) return say('Necesitas un Taller');
+    if (g.trained) return;
+    if (!spend(P(6000))) return; g.trained = true; sfx('star'); say('Entrenamiento de eficiencia completado: obras un 20 % más rápidas', false);
+  },
+  demolish(l: Lot) {
+    if (l.selling || l.state !== 'edif') return;
+    if (!spend(P(1000))) return;
+    sfx('build');
+    Object.assign(l, { state: 'propio', kind: null, stars: 0, invested: land(), job: null, coin: 0, issue: null, insp: false, paint: false, garden: false, selling: undefined }); floats.push({ x: l.cx, y: l.by - 60, txt: '💥', t: 1.2 });
+  },
   inspect(l: Lot) {
     if (l.selling) return;
     if (!has('taller')) return say('Necesitas un Taller para inspeccionar');
@@ -495,7 +511,7 @@ function ui() {
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
       <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const key = JSON.stringify([demoArm, !!g.trained, buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
@@ -519,13 +535,16 @@ function lotBody(l: Lot): string {
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
-  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Da +10 de atractivo a las casas vecinas.' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : ['correos', 'biblioteca', 'museo', 'cine'].includes(l.kind!) ? 'Edificio cultural: da +5 de atractivo a las casas vecinas.' : l.kind === 'pista' ? 'Da +10 de atractivo a las casas vecinas.' : 'Paga 2% de interés sobre tu dinero en cada ciclo de renta.'}</p>`;
+  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Da +10 de atractivo a las casas vecinas.' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : ['correos', 'biblioteca', 'museo', 'cine', 'surf'].includes(l.kind!) ? 'Edificio cultural: da +5 de atractivo a las casas vecinas.' : (l.kind === 'pista' || l.kind === 'puerto') ? 'Da +10 de atractivo a las casas vecinas.' : 'Paga 2% de interés sobre tu dinero en cada ciclo de renta.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house) { const ap = appealOf(l); h += `<p>Atractivo: <b>${ap > 0 ? '+' : ''}${ap}</b> ${ap >= 5 ? '🙂' : ap <= -5 ? '🙁' : ''} <small>(rentas y valor ${ap >= 0 ? 'más altos' : 'más bajos'})</small></p>`; if (!l.paint) h += `<button class="alt" data-do="paint">🎨 Pintar<br><small>${fmt(P(2000))} · 15🪵</small></button>`; if (!l.garden) h += `<button class="alt" data-do="garden">🌷 Jardín<br><small>${fmt(P(3000))} · 20🪵</small></button>`; }
   if (house && !l.issue && !l.insp && has('taller')) h += `<button class="alt" data-do="inspect">🔍 Inspeccionar<br><small>${fmt(P(1500))}</small></button>`;
   if (house && l.insp) h += `<span class="badge">✅ Inspeccionada</span>`;
-  if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
+  if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += l.stars === 3 && !canPermit() ? `<button class="alt" data-do="upgrade">🔒 4.ª estrella<br><small>Requiere Aserradero (permiso)</small></button>` : `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
+  if (l.kind === 'taller' && !g.trained) h += `<button class="alt" data-do="train">🏋️ Entrenar obreros<br><small>${fmt(P(6000))} · obras −20 %</small></button>`;
+  if (l.kind === 'taller' && g.trained) h += `<span class="badge">✅ Obreros entrenados</span>`;
+  h += `<button class="alt" data-do="demolish">${demoArm === l.id ? '¿Confirmar?' : '🧨 Demoler'}<br><small>${fmt(P(1000))}</small></button>`;
   return h + `<button class="bad" data-do="sell">${sellArm === l.id ? '¿Confirmar?' : 'Vender'}<br><small>${fmt(sellPrice(l))}</small></button></div></div>`;
 }
 // ---------- panel de construcción: selector de edificios con estadísticas ----------
@@ -618,6 +637,8 @@ bottom.addEventListener('click', e => {
     else if (a === 'inspect') act.inspect(selected);
     else if (a === 'paint') act.paint(selected); else if (a === 'garden') act.garden(selected);
     else if (a === 'upgrade') act.upgrade(selected); else if (a === 'sell') { if (sellArm === selected.id) { sellArm = -1; act.sell(selected); } else { sellArm = selected.id; clearTimeout(sellTimer); sellTimer = window.setTimeout(() => { sellArm = -1; uiKey = ''; }, 3000); } } else if (a === 'repair') act.repair(selected);
+    else if (a === 'train') act.train();
+    else if (a === 'demolish') { if (demoArm === selected.id) { demoArm = -1; act.demolish(selected); } else { demoArm = selected.id; clearTimeout(demoTimer); demoTimer = window.setTimeout(() => { demoArm = -1; uiKey = ''; }, 3000); } }
   }
   uiKey = '';
 });
