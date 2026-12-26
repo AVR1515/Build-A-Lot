@@ -7,7 +7,12 @@ export type Goal =
   | { t: 'noEmpty' }
   | { t: 'appeal'; n: number }
   | { t: 'rent'; n: number }
-  | { t: 'sell'; n: number };
+  | { t: 'sell'; n: number }
+  | { t: 'buy'; n: number }
+  | { t: 'build'; n: number }
+  | { t: 'repair'; n: number }
+  | { t: 'cash'; n: number }
+  | { t: 'blueprint'; kind: Kind };
 
 export type LotSeed = { state: 'venta' | 'propio' | 'edif'; kind?: Kind; stars?: number; v: number };
 export interface Level {
@@ -24,6 +29,7 @@ export const HOODS: { name: string; theme: Theme; mult: number; blurb: string }[
   { name: 'Bahía Sol', theme: 'costa', mult: 4.5, blurb: 'Palmeras frente al mar.' },
   { name: 'Ciudad Jardín', theme: 'verano', mult: 5.6, blurb: 'El gran reto: castillos por todas partes.' },
 ];
+const BP_EXTRA: Record<string, number> = { colonial: 12000, tudor: 20000, mansion: 35000, castillo: 60000 };
 export const LEVELS_PER_HOOD = 5;
 export const TOTAL_LEVELS = HOODS.length * LEVELS_PER_HOOD;
 
@@ -39,6 +45,8 @@ export function makeLevel(id: number): Level {
   if (hood >= 2) owned.push('tudor', 'banco');
   if (hood >= 3) owned.push('mansion');
   if (hood >= 4) owned.push('castillo');
+  const newK = j === 0 ? ([, 'colonial', 'tudor', 'mansion', 'castillo'] as (Kind | undefined)[])[hood] : undefined; // el plano nuevo del barrio hay que comprarlo
+  if (newK && owned.includes(newK)) owned.splice(owned.indexOf(newK), 1);
   const bHouses = owned.filter(k => isHouse(k));
   const round = (n: number, s = 500) => Math.round(n / s) * s;
 
@@ -54,6 +62,8 @@ export function makeLevel(id: number): Level {
   if (lots.filter(l => l.state === 'venta').length < 2) { lots[1].state = 'venta'; lots[1].kind = undefined; lots[total - 2].state = 'venta'; lots[total - 2].kind = undefined; }
 
   const goals: Goal[] = [];
+  if (newK) goals.push({ t: 'blueprint', kind: newK });
+  if (j === 2 && hood >= 1) goals.push({ t: 'repair', n: 2 });
   const nStars = Math.min(2 + Math.floor(id / 3), Math.floor(total * 0.5));
   goals.push({ t: 'stars', n: nStars, stars: 2 + (id >= 12 ? 1 : 0) + (id >= 24 ? 1 : 0) });
   const special: Kind[] = ['taller', 'aserradero', 'banco', hood >= 3 ? 'mansion' : 'colonial', hood >= 4 ? 'castillo' : 'tudor'];
@@ -61,14 +71,19 @@ export function makeLevel(id: number): Level {
   if (j === 3) goals.push({ t: 'count', kind: (['correos', 'biblioteca', 'museo', 'pista', 'cine', 'puerto', 'museo'] as Kind[])[hood], n: 1 });
   if (hood === 5 && j === 0) goals.push({ t: 'count', kind: 'surf', n: 1 });
   if (j === 1 && hood >= 1) goals.push({ t: 'appeal', n: 16 + hood * 5 });
-  if (goals[0].t === 'stars' && goals[0].stars >= 4 && !goals.some(x => x.t === 'count' && x.kind === 'aserradero')) goals.push({ t: 'count', kind: 'aserradero', n: 1 }); // el permiso de 4 estrellas exige Aserradero
+  const sg0 = goals.find(x => x.t === 'stars');
+  if (sg0 && sg0.t === 'stars' && sg0.stars >= 4 && !goals.some(x => x.t === 'count' && x.kind === 'aserradero')) goals.push({ t: 'count', kind: 'aserradero', n: 1 }); // el permiso de 4 estrellas exige Aserradero
   if (id === 2) goals.push({ t: 'sell', n: 1 });
   if (id >= 2) goals.push({ t: 'noEmpty' });
   goals.push({ t: 'rent', n: round(7000 * H.mult * (1 + id * 0.05)) });
+  // niveles de tutorial: metas simples como en el juego original
+  if (id === 0) { goals.length = 0; goals.push({ t: 'build', n: 2 }, { t: 'stars', n: 1, stars: 1 }); }
+  else if (id === 1) { goals.length = 0; goals.push({ t: 'buy', n: 2 }, { t: 'rent', n: 5500 }); }
+  else if (id === 2) { goals.length = 0; goals.push({ t: 'build', n: 2 }, { t: 'sell', n: 2 }, { t: 'cash', n: 60000 }); }
 
   return {
     id, hood, hoodName: H.name, name: `${H.name} · Nivel ${j + 1}`, theme: H.theme, mult: H.mult,
-    cols, deadline: id < 5 ? 780 + 18 * id : 640 - 4 * (id - 5) + (j === 0 ? 120 : 0), money: round(30000 * H.mult * (j === 0 && id >= 5 ? 1.5 : 1), 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
+    cols, deadline: id < 5 ? 780 + 18 * id : 640 - 4 * (id - 5) + (j === 0 ? 120 : 0), money: round(30000 * H.mult * (j === 0 && id >= 5 ? 1.5 : 1) + (newK ? (BP_EXTRA[newK] ?? 0) * H.mult * 0.9 : 0), 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
     blueprints: owned, goals, lots,
   };
 }

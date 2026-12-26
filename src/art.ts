@@ -1,6 +1,6 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf';
+export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -23,6 +23,7 @@ export const STYLE: Record<Kind, Style> = {
   museo:      { floors: 2, w: 146, wall: '#e4dcc8', roof: '#8a3b2a', trim: '#ffffff', door: '#2a2a3a', rh: 12, tex: 'stone' },
   cine:       { floors: 2, w: 128, wall: '#c8423a', roof: '#2a2a36', trim: '#f6e8c8', door: '#2a2a36', rh: 8, tex: 'stucco' },
   puerto:     { floors: 1, w: 120, wall: '#7a5a38', roof: '#6fa8c8', trim: '#fff', door: '#000', rh: 10, tex: 'wood' },
+  costmart:   { floors: 1, w: 168, wall: '#e6e2d6', roof: '#c0392b', trim: '#fff', door: '#2f5fa8', rh: 6, tex: 'metal' },
   surf:       { floors: 1, w: 104, wall: '#58c4c8', roof: '#e8745a', trim: '#fff6dc', door: '#2a5a7a', rh: 24, tex: 'wood' },
   pista:      { floors: 1, w: 120, wall: '#cfe6f0', roof: '#6fa8c8', trim: '#fff', door: '#000', rh: 10, tex: 'stucco' },
   parque:     { floors: 1, w: 120, wall: '#6fae44', roof: '#3f8a34', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },

@@ -29,6 +29,9 @@ function runBot([id, period]) {
       }
       if (l && prep(l)) { if (!buildOn(l, goal.kind)) reserved = l; }
     }
+    // 1.0) metas de plano
+    for (const goal of lv.goals) if (goal.t === 'blueprint' && !g.blueprints.includes(goal.kind) && g.money > A.bpCost(goal.kind)) { g.money -= A.bpCost(goal.kind); g.blueprints.push(goal.kind); }
+    if (lv.goals.some(x => x.t === 'blueprint' && !g.blueprints.includes(x.kind))) return; // ahorra para el plano
     // 1a) meta de vender casas (tutorial)
     const sg2 = lv.goals.find(x => x.t === 'sell');
     if (sg2 && !A.goalOk(sg2) && !g.lots.some(l => l.selling)) { const v = g.lots.filter(x => x.state === 'edif' && isHouse(x.kind) && !x.job).sort((a, b) => a.invested - b.invested)[0]; if (v) A.act.sell(v); }
@@ -53,7 +56,8 @@ function runBot([id, period]) {
   let t = 0; const max = A.lv().deadline;
   while (A.g().status === 'play' && t < max + 5) { step(); G.sim(period); t += period; }
   const g = A.g();
-  return { id, status: g.status, t: Math.round(g.elapsed), deadline: max, money: Math.round(g.money), rent: A.rentTotal() };
+  const bad = A.lv().goals.filter(x => !A.goalOk(x)).map(x => JSON.stringify(x));
+  return { id, status: g.status, bad, t: Math.round(g.elapsed), deadline: max, money: Math.round(g.money), rent: A.rentTotal() };
 }
 (async () => {
   const from = +(process.argv[2] ?? 0), to = +(process.argv[3] ?? 34), period = +(process.env.PERIODO ?? 1); // PERIODO=6 simula a una persona (actúa cada 6 s)
@@ -65,7 +69,7 @@ function runBot([id, period]) {
     const r = await p.evaluate(runBot, [i, period]);
     const pct = Math.round(100 * r.t / r.deadline);
     if (r.status === 'won') wins++;
-    console.log(`Nivel ${String(i + 1).padStart(2)}: ${r.status === 'won' ? 'GANA ' : 'PIERDE'} t=${r.t}/${r.deadline}s (${pct}%) dinero=${r.money} renta=${r.rent}`);
+    console.log(`Nivel ${String(i + 1).padStart(2)}: ${r.status === 'won' ? 'GANA ' : 'PIERDE'} t=${r.t}/${r.deadline}s (${pct}%) dinero=${r.money} renta=${r.rent}${r.status === 'won' ? '' : ' FALTA: ' + r.bad.join(' ')}`);
   }
   console.log(`\n${wins}/${to - from + 1} ganados por el bot`, errs.length ? 'ERRORES: ' + errs.join('|') : 'sin errores de JS');
   await b.close();

@@ -21,6 +21,8 @@ export const SPECS: Record<string, Spec> = {
     pal: [['#e4dcc8', '#8a3b2a', '#ffffff', '#2a2a3a'], ['#d6d6dc', '#2f5fa8', '#ffffff', '#3a2a2a'], ['#e8d6b8', '#4a6a4a', '#fffaf0', '#2a2a2a'], ['#dcd0e0', '#5a3a7a', '#ffffff', '#2a2a3a']] },
   surf: { w: 104, floors: 1, fh: 38, tex: 'wood', roof: 'gable', rh: 22, bays: 3, door: 0.12,
     pal: [['#58c4c8', '#e8745a', '#fff6dc', '#2a5a7a'], ['#f2c85a', '#3a8aa8', '#fff6dc', '#c0392b'], ['#e8745a', '#2f6a7a', '#fff6dc', '#f2c230'], ['#8ad0a8', '#7a4a8a', '#fff6dc', '#2a5a7a']] },
+  costmart: { w: 168, floors: 1, fh: 46, tex: 'metal', roof: 'flat', rh: 6, bays: 6, door: 0,
+    pal: [['#e6e2d6', '#c0392b', '#ffffff', '#2f5fa8'], ['#dfe6ea', '#2f6fb5', '#ffffff', '#c0392b'], ['#efe6c8', '#3a7a3f', '#ffffff', '#7a2f2f'], ['#e2d8e8', '#7a4a8a', '#ffffff', '#f2c230']] },
   cine: { w: 128, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 8, bays: 3, door: 0,
     pal: [['#c8423a', '#2a2a36', '#f6e8c8', '#2a2a36'], ['#3a5a9a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#7a3a8a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#2f7a6a', '#2a2a36', '#f6e8c8', '#e8c04a']] },
   cabana: { w: 92, floors: 1, fh: 38, tex: 'log', roof: 'gable', rh: 30, bays: 3, door: -0.1,
@@ -186,7 +188,7 @@ export function chimneyPositions(kind: string, stars: number): { x: number; top:
 
 export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   const { S, w, fh, H, dx, dy, yT, rh } = dims(kind, o.stars);
-  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'aserradero' && !CIVIC.has(kind) && kind !== 'cine' && kind !== 'correos' && kind !== 'surf';
+  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'aserradero' && !CIVIC.has(kind) && kind !== 'cine' && kind !== 'correos' && kind !== 'surf' && kind !== 'costmart';
   const seed = o.v * 977 + kind.length * 131 + stars;
   const doorX = S.door * w;
   c.save();
@@ -327,6 +329,11 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     const ty = -fh * 0.98; poly(c, [[-w / 2 + 6, ty], [w / 2 - 6, ty], [w / 2 - 1, ty + 10], [-w / 2 + 1, ty + 10]], '#2f5fa8', 'rgba(0,0,0,.4)'); c.fillStyle = '#f6efe0'; for (let x = -w / 2 + 6; x < w / 2 - 8; x += 14) c.fillRect(x, ty, 7, 9);
     poly(c, [[-26, yT - 6], [26, yT - 6], [26, yT - 22], [-26, yT - 22]], '#1f3f7a', '#f6efe0', 1.4); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('CORREOS', 0, yT - 11);
     c.fillStyle = '#2f5fa8'; c.fillRect(w / 2 - 22, -22, 10, 16); c.beginPath(); c.arc(w / 2 - 17, -22, 5, Math.PI, 0); c.fill(); c.fillStyle = '#111'; c.fillRect(w / 2 - 20, -17, 6, 1.4);
+  }
+  if (kind === 'costmart') { // banner grande y carros de compra
+    poly(c, [[-w / 2 + 8, yT + 5], [w / 2 - 8, yT + 5], [w / 2 - 8, yT + 21], [-w / 2 + 8, yT + 21]], '#c0392b', '#fff', 1.4);
+    c.font = 'bold 12px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('MEGATIENDA', 0, yT + 17);
+    c.strokeStyle = '#8a8a92'; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { const bx = w / 2 - 34 + i * 9; c.beginPath(); c.moveTo(bx, -12); c.lineTo(bx + 7, -12); c.lineTo(bx + 5, -5); c.lineTo(bx + 1, -5); c.closePath(); c.stroke(); }
   }
   if (kind === 'surf') { // tablas apoyadas y letrero
     const cols = ['#e4452f', '#f2c230', '#2f6fb5', '#fff', '#3fa86a'];

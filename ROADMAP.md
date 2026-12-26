@@ -26,6 +26,8 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 | 14 Lanzamiento v1.0 | ⬜ | Fusionar a `main` y activar Pages |
 | 15 Expansión | ✅ | Desafío infinito, Modo Creativo, editor de niveles con códigos, parque y fuente (más barrios: futuro) |
 
+> **Nota:** las listas con casillas de las Fases 1–15 más abajo son el plan *original* y no se actualizaron una a una; el estado real está en la tabla de arriba y en las secciones de hallazgos y auditoría del final.
+
 ## 0. Resumen de investigación
 
 **Fuentes consultadas:** solo resultados de búsqueda (Wikipedia, GiantBomb, Gamezebo, Casual Game Guides, wiki de fandom). Las páginas completas no se pudieron abrir (la red de esta sesión las bloquea), así que lo de abajo sale de extractos y es **parcial**. Los números exactos hay que verificarlos o rebalancearlos jugando.
@@ -182,3 +184,16 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Barra flotante «CONSTRUYENDO» con martillo animado sobre la obra, franja «Metas:» arriba, flecha amarilla hacia las pestañas.
 - ✅ Mensaje del alcalde con tres miniaturas y botón CONTINUAR.
 - ⬜ No replicado (por decisión de originalidad/falta de material): ventana «Tutorial Panel» con video incrustado y las cifras exactas del original.
+
+
+## Auditoría general (revisión completa)
+Comparación con la wiki del juego original y pruebas automáticas con clics reales.
+- ✅ Banco: se puede **donar** (sin interés, pero sin impuestos) y varios bancos reparten el dinero (rendimiento decreciente), como en el original.
+- ✅ **Megatienda** (equivalente propio del CostMart): se desbloquea con 3★ en los 35 niveles de la campaña, no existe en Casual, hay que comprar su plano en cada nivel; reparte dinero y materiales gratis en cada ciclo.
+- ✅ Tipos de meta del original: comprar solares, construir N casas, reparar N casas, comprar un plano, efectivo, vender N casas. Tutorial (niveles 1–3) con las metas simples del original; el plano nuevo de cada barrio (Colonial, Tudor, Mansión, Castillo) hay que comprarlo y el nivel da dinero extra para ello.
+- ✅ Regalo especial del alcalde al terminar cada barrio (se guarda y se ve en Logros).
+- ✅ Corregido: el guardado solo se escribía cada 5 s; ahora también al pausar, salir al menú, cambiar de app o cerrar la página (importante en iPad).
+- ✅ Corregido: la regla «4★ exige Aserradero» no se aplicaba si la meta de estrellas no era la primera; el texto de la Megatienda mostraba el del banco.
+- ✅ Pruebas: `tests/smoke.cjs` (4 formatos), `tests/features.cjs` (reglas nuevas), `tests/audit.cjs` (clics reales: jugar, guardar/continuar, exportar/importar, editor, diseño sin desbordes), `tests/audio.cjs`, `tests/bot.cjs` (35/35 con bot rápido y con bot de ritmo humano).
+- ℹ️ Existen en la secuela (no en el original) el Centro de Negocios, Centro de Jardinería, Reciclaje y Refinería; el atractivo (appeal) también es de la secuela. Los incluyo solo en parte (atractivo sí; los edificios no).
+- ⬜ Sigue sin poder verificarse por mí: sonido a oído, iPad real, juego por una persona, despliegue en Pages.
