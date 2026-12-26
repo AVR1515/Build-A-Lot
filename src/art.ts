@@ -275,6 +275,7 @@ export function paintBackground(c: CanvasRenderingContext2D, lotRects: { x: numb
   const G = GROUND[theme], R = rng(7 + theme.length * 13);
   c.fillStyle = G.base; c.fillRect(-MARGIN, 0, EXT_W, WORLD_H);
   for (let i = 0; i < 3200; i++) { const g = R(); c.fillStyle = g < 0.4 ? G.spots[0] : g < 0.75 ? G.spots[1] : G.spots[2]; c.beginPath(); c.ellipse(R() * EXT_W - MARGIN, R() * WORLD_H, 2 + R() * 8, 1 + R() * 3, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < 70; i++) { const x = R() * EXT_W - MARGIN, y = R() * WORLD_H, rx = 50 + R() * 110, ry = 20 + R() * 40; const gr = c.createRadialGradient(x, y, 2, x, y, rx); const lightP = R() < 0.5; gr.addColorStop(0, lightP ? 'rgba(255,255,200,.13)' : 'rgba(0,40,0,.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = gr; c.beginPath(); c.arc(x, y, rx, 0, 7); c.fill(); c.restore(); }
   const roadPath = (row: number) => { c.beginPath(); for (let x = -MARGIN; x <= WORLD_W + MARGIN; x += 16) { const y = roadY(row, x); x === -MARGIN ? c.moveTo(x, y) : c.lineTo(x, y); } };
   // lago en el margen derecho
   if (theme === 'lago' || theme === 'costa') {
@@ -285,9 +286,14 @@ export function paintBackground(c: CanvasRenderingContext2D, lotRects: { x: numb
   }
   for (let row = 0; row < 3; row++) {
     c.lineCap = 'round'; c.lineJoin = 'round';
-    roadPath(row); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 50; c.translate(0, 3); c.stroke(); c.translate(0, -3);
-    roadPath(row); c.strokeStyle = theme === 'nieve' ? '#c8d0d8' : '#9b9ba0'; c.lineWidth = 48; c.stroke();
-    roadPath(row); c.strokeStyle = G.road; c.lineWidth = 40; c.stroke();
+    roadPath(row); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 60; c.translate(0, 3); c.stroke(); c.translate(0, -3);
+    roadPath(row); c.strokeStyle = theme === 'nieve' ? '#dde3e8' : theme === 'desierto' ? '#e2cfa0' : '#d8d2c2'; c.lineWidth = 58; c.stroke();   // acera
+    roadPath(row); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 50; c.stroke();
+    roadPath(row); c.strokeStyle = theme === 'nieve' ? '#c8d0d8' : '#a9a9ae'; c.lineWidth = 48; c.stroke();     // bordillo
+    roadPath(row); c.strokeStyle = G.road; c.lineWidth = 42; c.stroke();
+    roadPath(row); c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 22; c.stroke();
+    roadPath(row); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2; c.translate(0, -18); c.stroke(); c.translate(0, 36); c.stroke(); c.translate(0, -18);
+    for (let i = 0; i < 260; i++) { const x = R() * EXT_W - MARGIN, y = roadY(row, x) + (R() - 0.5) * 36; c.fillStyle = R() < 0.5 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.12)'; c.fillRect(x, y, 2 + R() * 3, 1); }
     if (theme === 'nieve') { roadPath(row); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 6; c.stroke(); }
     roadPath(row); c.strokeStyle = '#e8c23a'; c.lineWidth = 2.5; c.setLineDash([16, 12]); c.stroke(); c.setLineDash([]);
   }
