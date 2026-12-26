@@ -1,6 +1,6 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente';
+export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -18,6 +18,11 @@ export const STYLE: Record<Kind, Style> = {
   tudor:      { floors: 2, w: 118, wall: '#eadfc2', roof: '#4a3a33', trim: '#5a3a24', door: '#3a2414', rh: 36, tex: 'stucco', beams: true },
   mansion:    { floors: 3, w: 128, wall: '#d9c58f', roof: '#2f5fa8', trim: '#fff6dc', door: '#5a1e2a', rh: 34, tex: 'stone', columns: true, tower: true },
   fuente:     { floors: 1, w: 120, wall: '#9aa', roof: '#778', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
+  correos:    { floors: 1, w: 118, wall: '#a8483a', roof: '#2f4f7a', trim: '#f6efe0', door: '#2f5fa8', rh: 22, tex: 'brick' },
+  biblioteca: { floors: 2, w: 132, wall: '#cdbf9f', roof: '#2f6a5a', trim: '#f8f1dc', door: '#4a2f1a', rh: 10, tex: 'stone' },
+  museo:      { floors: 2, w: 146, wall: '#e4dcc8', roof: '#8a3b2a', trim: '#ffffff', door: '#2a2a3a', rh: 12, tex: 'stone' },
+  cine:       { floors: 2, w: 128, wall: '#c8423a', roof: '#2a2a36', trim: '#f6e8c8', door: '#2a2a36', rh: 8, tex: 'stucco' },
+  pista:      { floors: 1, w: 120, wall: '#cfe6f0', roof: '#6fa8c8', trim: '#fff', door: '#000', rh: 10, tex: 'stucco' },
   parque:     { floors: 1, w: 120, wall: '#6fae44', roof: '#3f8a34', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
   castillo:   { floors: 2, w: 140, wall: '#b7bac4', roof: '#2f5fa8', trim: '#e6e8ee', door: '#4a3320', rh: 0, tex: 'stone', tower: true },
   taller:     { floors: 1, w: 150, wall: '#b9bec6', roof: '#2f6fb5', trim: '#e9edf2', door: '#555a62', rh: 12, tex: 'metal' },
@@ -116,6 +121,7 @@ const SPR_S = 2.4, BSCALE = 0.8;
 export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: number, t = 0, v = 0) {
   if (kind === 'parque') { drawPark(c, t, v); return; }
   if (kind === 'fuente') { drawFountain(c, t, v); return; }
+  if (kind === 'pista') { drawRink(c, t, v); return; }
   const night = NIGHT > 0.45 ? 1 : 0, key = `${kind}|${stars}|${v}|${THEME}|${night}`;
   let sp = SPR.get(key);
   const D = bdims(kind, stars);
@@ -416,5 +422,28 @@ function drawFountain(c: CanvasRenderingContext2D, t: number, v: number) {
   for (const sx of [-72, 72]) { c.fillStyle = '#7a5528'; c.fillRect(sx - 10, 4, 20, 3); c.fillRect(sx - 10, -2, 20, 2.4); c.fillRect(sx - 9, 6, 2, 5); c.fillRect(sx + 7, 6, 2, 5); }
   for (const sx of [-54, 54]) { c.strokeStyle = '#333'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(sx, 10); c.lineTo(sx, -32); c.stroke(); c.fillStyle = NIGHT > 0.45 ? '#ffe9a8' : '#f6ecc0'; c.beginPath(); c.arc(sx, -35, 5, 0, 7); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1; c.stroke(); if (NIGHT > 0.45) { c.fillStyle = 'rgba(255,233,168,.25)'; c.beginPath(); c.arc(sx, -35, 18, 0, 7); c.fill(); } }
   const R = rng(v + 3); for (let i = 0; i < 22; i++) { c.fillStyle = ['#e4452f', '#f7c928', '#f08ab0', '#fff'][i % 4]; c.beginPath(); c.arc(-82 + R() * 164, 12 + R() * 8, 2, 0, 7); c.fill(); }
+  c.restore();
+}
+
+function drawRink(c: CanvasRenderingContext2D, t: number, v: number) {
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(4, 8, 92, 28, 0, 0, 7); c.fill();
+  c.fillStyle = '#7a5a38'; c.beginPath(); c.ellipse(0, 4, 88, 26, 0, 0, 7); c.fill();           // bordes de madera
+  c.fillStyle = vgrad(c, -22, 28, '#eaf8ff', '#a8d4ec'); c.beginPath(); c.ellipse(0, 2, 82, 22, 0, 0, 7); c.fill(); // hielo
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { const y = -12 + i * 6; c.beginPath(); c.moveTo(-60 + i * 4, y + 2); c.quadraticCurveTo(0, y - 4, 60 - i * 4, y + 2); c.stroke(); }
+  c.strokeStyle = '#e4452f'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(0, 2, 24, 7, 0, 0, 7); c.stroke();
+  for (let i = 0; i < 3; i++) { const a = t * (0.7 + i * 0.15) + i * 2.1, x = Math.cos(a) * (50 - i * 8), y = 2 + Math.sin(a) * (14 - i * 2); c.fillStyle = ['#e4452f', '#2f6fb5', '#f2c230'][i]; c.fillRect(x - 2.2, y - 9, 4.4, 7); c.fillStyle = '#f2d2b0'; c.beginPath(); c.arc(x, y - 11, 2.4, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x + Math.cos(a - 1.6) * 6, y + 1); c.lineTo(x - Math.cos(a - 1.6) * 6, y + 1); c.strokeStyle = 'rgba(180,220,240,.8)'; c.stroke(); }
+  c.fillStyle = '#c63a2a'; c.fillRect(62, -22, 22, 16); c.fillStyle = '#8a2a1a'; c.beginPath(); c.moveTo(60, -22); c.lineTo(73, -32); c.lineTo(86, -22); c.fill(); c.fillStyle = '#ffe9a8'; c.fillRect(68, -19, 5, 7);
+  for (const sx of [-72, -50]) { c.strokeStyle = '#333'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(sx, 12); c.lineTo(sx, -30); c.stroke(); c.fillStyle = NIGHT > 0.45 ? '#ffe9a8' : '#f6ecc0'; c.beginPath(); c.arc(sx, -33, 4.4, 0, 7); c.fill(); }
+  void v; c.restore();
+}
+/** Cara de atractivo: sonriente (≥+5) o triste (≤-5). */
+export function drawFace(c: CanvasRenderingContext2D, ap: number) {
+  if (ap > -5 && ap < 5) return;
+  const good = ap > 0;
+  c.save(); c.fillStyle = good ? '#ffd83a' : '#e4452f'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 8.5, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#222'; c.fillRect(-3.6, -3, 1.8, 2.6); c.fillRect(1.8, -3, 1.8, 2.6);
+  c.strokeStyle = '#222'; c.lineWidth = 1.3; c.beginPath(); if (good) c.arc(0, 0.5, 4, 0.2, Math.PI - 0.2); else c.arc(0, 6, 4, Math.PI + 0.3, -0.3); c.stroke();
+  c.font = 'bold 8px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 2; const s = (ap > 0 ? '+' : '') + ap; c.strokeText(s, 0, 17); c.fillText(s, 0, 17);
   c.restore();
 }

@@ -11,7 +11,16 @@ interface Spec {
   door: number; // posición de la puerta como fracción del ancho (-0.5..0.5)
   pal: string[][]; // [pared, tejado, moldura, acento]
 }
+const CIVIC = new Set(['banco', 'biblioteca', 'museo']);
 export const SPECS: Record<string, Spec> = {
+  correos: { w: 118, floors: 1, fh: 40, tex: 'brick', roof: 'hip', rh: 22, bays: 4, door: 0,
+    pal: [['#a8483a', '#2f4f7a', '#f6efe0', '#2f5fa8'], ['#c9a478', '#6a3030', '#fff6e4', '#2f5a3f'], ['#8f5a4a', '#3a4a5a', '#f2e8d4', '#a82f2f'], ['#c8b8a0', '#4a3a5a', '#ffffff', '#2f5fa8']] },
+  biblioteca: { w: 132, floors: 2, fh: 36, tex: 'stone', roof: 'flat', rh: 10, bays: 5, door: 0,
+    pal: [['#cdbf9f', '#2f6a5a', '#f8f1dc', '#4a2f1a'], ['#bfc8d6', '#6a3030', '#ffffff', '#2a3a5a'], ['#d8c4b0', '#3a4a6a', '#fff6e8', '#5a2a2a'], ['#c8cdb8', '#7a4a2a', '#fffbe8', '#2a4a3a']] },
+  museo: { w: 146, floors: 2, fh: 36, tex: 'stone', roof: 'flat', rh: 12, bays: 5, door: 0,
+    pal: [['#e4dcc8', '#8a3b2a', '#ffffff', '#2a2a3a'], ['#d6d6dc', '#2f5fa8', '#ffffff', '#3a2a2a'], ['#e8d6b8', '#4a6a4a', '#fffaf0', '#2a2a2a'], ['#dcd0e0', '#5a3a7a', '#ffffff', '#2a2a3a']] },
+  cine: { w: 128, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 8, bays: 3, door: 0,
+    pal: [['#c8423a', '#2a2a36', '#f6e8c8', '#2a2a36'], ['#3a5a9a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#7a3a8a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#2f7a6a', '#2a2a36', '#f6e8c8', '#e8c04a']] },
   cabana: { w: 92, floors: 1, fh: 38, tex: 'log', roof: 'gable', rh: 30, bays: 3, door: -0.1,
     pal: [['#c9965a', '#5a6f8f', '#f4ead2', '#7a3b22'], ['#d8b27a', '#8a3b2a', '#fff4dc', '#2f5f4a'], ['#b8855a', '#3f6a4a', '#f0e4c8', '#8a2f2f'], ['#cfa070', '#6a4a7a', '#f6ecd6', '#3a4a7a']] },
   rancho: { w: 132, floors: 1, fh: 40, tex: 'brick', roof: 'hip', rh: 24, bays: 5, door: 0.2,
@@ -166,7 +175,7 @@ export function dims(kind: string, stars: number) {
 }
 export function chimneyPositions(kind: string, stars: number): { x: number; top: number }[] {
   const { S, w, yT, rh } = dims(kind, stars); const out: { x: number; top: number }[] = [];
-  if (kind === 'castillo' || kind === 'banco' || kind === 'taller') return out;
+  if (kind === 'castillo' || CIVIC.has(kind) || kind === 'cine' || kind === 'taller') return out;
   const hasC = kind === 'cabana' || kind === 'rancho' || kind === 'colonial' || kind === 'tudor' || kind === 'aserradero' || stars >= 3;
   if (hasC) out.push({ x: w * (S.roof === 'hip' ? 0.2 : 0.3), top: yT - rh * 0.55 - 14 });
   if (kind === 'colonial') out.push({ x: -w * 0.3, top: yT - rh * 0.5 - 12 });
@@ -175,7 +184,7 @@ export function chimneyPositions(kind: string, stars: number): { x: number; top:
 
 export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   const { S, w, fh, H, dx, dy, yT, rh } = dims(kind, o.stars);
-  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'aserradero' && kind !== 'banco';
+  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'aserradero' && !CIVIC.has(kind) && kind !== 'cine' && kind !== 'correos';
   const seed = o.v * 977 + kind.length * 131 + stars;
   const doorX = S.door * w;
   c.save();
@@ -206,7 +215,7 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   // esquineros / sillares
   if (S.tex === 'stone' || kind === 'colonial' || kind === 'cabana' || kind === 'rancho') for (const sx of [-w / 2, w / 2 - 6]) { c.fillStyle = adj(trim, -8); c.fillRect(sx, -H, 6, H); c.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = -H; yy < 0; yy += 12) c.fillRect(sx, yy, 6, 1); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.8; c.strokeRect(sx, -H, 6, H); }
   c.fillStyle = adj(trim, -6); c.fillRect(-w / 2 - 1.5, -H - 1, w + 3, 4); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-w / 2 - 1.5, -H + 3, w + 3, 1.2); // cornisa
-  if (kind === 'colonial' || kind === 'mansion' || kind === 'banco') { c.fillStyle = adj(trim, -20); for (let x = -w / 2 + 2; x < w / 2 - 2; x += 5) c.fillRect(x, -H + 4.2, 2.6, 2.6); } // dentículos
+  if (kind === 'colonial' || kind === 'mansion' || CIVIC.has(kind)) { c.fillStyle = adj(trim, -20); for (let x = -w / 2 + 2; x < w / 2 - 2; x += 5) c.fillRect(x, -H + 4.2, 2.6, 2.6); } // dentículos
   if (S.floors > 1) { c.fillStyle = adj(trim, -14); c.fillRect(-w / 2, -H + fh - 1.4, w, 3); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-w / 2, -H + fh + 1.6, w, 1.2); }
   if (kind === 'tudor') { // entramado
     c.strokeStyle = trim; c.lineWidth = 3.2; c.lineCap = 'butt';
@@ -224,7 +233,7 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     wallTex(c, 'wood', -28, -fh * 0.86, 56, fh * 0.86, adj(accent, -8), seed); c.strokeStyle = trim; c.lineWidth = 2.4; c.strokeRect(-28, -fh * 0.86, 56, fh * 0.86); c.beginPath(); c.moveTo(-28, -fh * 0.86); c.lineTo(28, 0); c.moveTo(28, -fh * 0.86); c.lineTo(-28, 0); c.moveTo(0, -fh * 0.86); c.lineTo(0, 0); c.stroke();
     c.fillStyle = adj(accent, -40); c.fillRect(-12, yT + 7, 24, 14); c.strokeStyle = trim; c.lineWidth = 1.6; c.strokeRect(-12, yT + 7, 24, 14); c.beginPath(); c.moveTo(0, yT + 7); c.lineTo(0, yT + 21); c.stroke(); // portón del henil
     windowD(c, -w / 2 + 12, -fh * 0.72, 13, 14, trim, '#444', o, {}); windowD(c, w / 2 - 26, -fh * 0.72, 13, 14, trim, '#444', o, {});
-  } else if (kind === 'banco') {
+  } else if (CIVIC.has(kind)) {
     const n = 5, cw = w * 0.56;
     // pórtico con frontón
     c.fillStyle = adj(wall, -22); c.fillRect(-cw / 2 - 4, -H + 8, cw + 8, H - 8); wallTex(c, 'stone', -cw / 2 - 4, -H + 8, cw + 8, H - 8, adj(wall, -14), seed + 2);
@@ -300,7 +309,7 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
       c.fillStyle = 'rgba(255,255,255,.95)'; for (let k = 0; k < 6; k++) { const q = m(m(RL, FL, 0.55), m(RR, FR, 0.55), k / 5.5); c.beginPath(); c.arc(q[0], q[1], 3.2, 0, 7); c.fill(); }
     }
     if (S.roof === 'mansard') { c.strokeStyle = adj(roofC, 60); c.lineWidth = 2; c.beginPath(); c.moveTo(FL[0], FL[1]); c.lineTo(FR[0], FR[1]); c.stroke(); }
-  } else if (S.roof === 'flat' && kind === 'banco') {
+  } else if (S.roof === 'flat' && (CIVIC.has(kind))) {
     poly(c, [[x0 - 2, yT + 2], [x1 + 2, yT + 2], [x1 + dx + 2, yT + dy + 2], [x0 + dx - 2, yT + dy + 2]], adj(roofC, -30)); c.fillStyle = lgV(c, yT - 8, yT + 4, [[0, adj(wall, 8)], [1, adj(wall, -24)]]); c.fillRect(x0, yT - 7, x1 - x0, 9); c.strokeStyle = 'rgba(0,0,0,.5)'; c.strokeRect(x0, yT - 7, x1 - x0, 9);
     c.fillStyle = adj(roofC, -10); c.beginPath(); c.moveTo(-26, yT - 7); c.quadraticCurveTo(0, yT - 40, 26, yT - 7); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(-20, yT - 9); c.quadraticCurveTo(-8, yT - 32, 0, yT - 30); c.quadraticCurveTo(-10, yT - 22, -12, yT - 9); c.fill();
@@ -311,6 +320,18 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   for (const ch of chimneyPositions(kind, stars)) chimneyAt(c, ch.x, ch.top + 40, ch.top, kind === 'cabana' || kind === 'mansion');
   // letreros
   if (kind === 'banco') { poly(c, [[-w / 2 + 16, yT - 12], [w / 2 - 16, yT - 12], [w / 2 - 16, yT - 36], [-w / 2 + 16, yT - 36]], '#244a2a', '#e8c04a', 2); c.font = 'bold 19px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#06200a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 17); c.fillText('$$$', 0, yT - 17); c.beginPath(); c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.arc(0, yT + 22, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 22); c.lineTo(0, yT + 17); c.moveTo(0, yT + 22); c.lineTo(4, yT + 24); c.stroke(); }
+  if (kind === 'biblioteca' || kind === 'museo') { const txt = kind === 'biblioteca' ? 'BIBLIOTECA' : 'MUSEO'; poly(c, [[-w / 2 + 14, yT - 30], [w / 2 - 14, yT - 30], [w / 2 - 14, yT - 48], [-w / 2 + 14, yT - 48]], kind === 'museo' ? '#3a2a1a' : '#2a3f2a', '#e8c04a', 1.6); c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillStyle = '#f6e8b0'; c.fillText(txt, 0, yT - 35); }
+  if (kind === 'correos') { // toldo, buzón y letrero
+    const ty = -fh * 0.98; poly(c, [[-w / 2 + 6, ty], [w / 2 - 6, ty], [w / 2 - 1, ty + 10], [-w / 2 + 1, ty + 10]], '#2f5fa8', 'rgba(0,0,0,.4)'); c.fillStyle = '#f6efe0'; for (let x = -w / 2 + 6; x < w / 2 - 8; x += 14) c.fillRect(x, ty, 7, 9);
+    poly(c, [[-26, yT - 6], [26, yT - 6], [26, yT - 22], [-26, yT - 22]], '#1f3f7a', '#f6efe0', 1.4); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('CORREOS', 0, yT - 11);
+    c.fillStyle = '#2f5fa8'; c.fillRect(w / 2 - 22, -22, 10, 16); c.beginPath(); c.arc(w / 2 - 17, -22, 5, Math.PI, 0); c.fill(); c.fillStyle = '#111'; c.fillRect(w / 2 - 20, -17, 6, 1.4);
+  }
+  if (kind === 'cine') { // marquesina con luces
+    const my = -fh * 0.95; poly(c, [[-w / 2 + 14, my], [w / 2 - 14, my], [w / 2 - 8, my + 14], [-w / 2 + 8, my + 14]], '#1a1a22', '#e8c04a', 1.6);
+    for (let i = 0, n = 12; i < n; i++) { c.fillStyle = (i % 2 === 0) !== (o.night > 0.45) ? '#fff3b0' : '#ffb84a'; c.beginPath(); c.arc(-w / 2 + 16 + i * ((w - 32) / (n - 1)), my + 12, 1.8, 0, 7); c.fill(); }
+    c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#ffe9a8'; c.fillText('CINE', 0, my + 9);
+    poly(c, [[w / 2 - 22, yT + 6], [w / 2 - 6, yT + 6], [w / 2 - 6, yT - 46], [w / 2 - 22, yT - 46]], '#1a1a22', '#e8c04a', 1.4); c.save(); c.translate(w / 2 - 14, yT - 20); c.rotate(-Math.PI / 2); c.font = 'bold 12px system-ui'; c.fillStyle = '#ff6a5a'; c.fillText('CINE', 0, 4); c.restore();
+  }
   if (kind === 'taller') {
     for (const vx of [-w / 2 + 22, -w / 2 + 56]) { c.fillStyle = lgH(c, vx, vx + 14, [[0, '#a8aeb8'], [1, '#5b616a']]); c.fillRect(vx, yT - rh - 2, 14, 11); c.fillStyle = '#444'; c.fillRect(vx - 2, yT - rh - 4, 18, 3); }
     poly(c, [[-w / 2 + 10, yT + 28], [-w / 2 + 70, yT + 28], [-w / 2 + 70, yT + 12], [-w / 2 + 10, yT + 12]], '#243a5a', '#e8e8e8', 1.4); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('TALLER', -w / 2 + 40, yT + 24);

@@ -164,6 +164,6 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 ### Hallazgos de la wiki (leída con acceso aprobado)
 - ✅ Cuadrillas: las casas grandes ocupan varios trabajadores a la vez (escala propia: rancho 1, colonial 2, tudor 2, mansión 3, castillo 4).
 - ✅ Banco: paga interés sobre el dinero (2 % por ciclo, con tope) en vez de subir rentas.
-- ⬜ Atractivo (appeal): pintar/ajardinar (+5 c/u) y edificios recreativos suben renta y valor; talleres lo bajan.
-- ⬜ Edificios culturales por barrio (correos, biblioteca, museo, pista de hielo, cine, puerto) como metas.
+- ✅ Atractivo (appeal): pintar/ajardinar (+5 c/u), parque/fuente/pista (+10) y edificios culturales (+5) a los vecinos suben renta y valor; el taller resta 5. Cara sonriente/triste sobre cada casa y meta de atractivo.
+- ✅ Edificios culturales (correos, biblioteca, museo, cine, pista de hielo) como metas de nivel. ⬜ Puerto deportivo y tienda de surf.
 - ⬜ Demoler casas, permisos que exigen Aserradero, "Entrenamiento de eficiencia" del Taller.

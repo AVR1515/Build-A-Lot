@@ -29,6 +29,9 @@ function runBot([id, period]) {
       }
       if (l && prep(l)) { if (!buildOn(l, goal.kind)) reserved = l; }
     }
+    // 1b) meta de atractivo: pintar y ajardinar
+    const ag = lv.goals.find(x => x.t === 'appeal');
+    if (ag && !A.goalOk(ag)) for (const l of g.lots) if (l.state === 'edif' && isHouse(l.kind) && !l.job) { if (!l.paint && g.money > 12000 && g.materials > 40) A.act.paint(l); if (!l.garden && g.money > 12000 && g.materials > 40) A.act.garden(l); }
     // 2) rellenar solares con la mejor casa asequible
     const owned = g.blueprints.filter(isHouse).sort((a, b) => A.cost(b) - A.cost(a));
     for (const l of g.lots) {
