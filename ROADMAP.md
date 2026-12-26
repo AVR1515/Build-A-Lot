@@ -197,4 +197,5 @@ Comparación con la wiki del juego original y pruebas automáticas con clics rea
 - ✅ Pruebas: `tests/smoke.cjs` (4 formatos), `tests/features.cjs` (reglas nuevas), `tests/audit.cjs` (clics reales: jugar, guardar/continuar, exportar/importar, editor, diseño sin desbordes), `tests/audio.cjs`, `tests/bot.cjs` (35/35 con bot rápido y con bot de ritmo humano).
 - ℹ️ Existen en la secuela (no en el original) el Centro de Negocios, Centro de Jardinería, Reciclaje y Refinería; el atractivo (appeal) también es de la secuela. Los incluyo solo en parte (atractivo sí; los edificios no).
 - ✅ Móvil horizontal: el panel inferior arranca plegado (mapa de 194 a 309 px de alto); se abre al tocar una pestaña o un solar y se pliega al tocar de nuevo la pestaña activa.
+- ✅ Al seleccionar un solar el mapa se desplaza solo para que el panel inferior no lo tape (importante en móvil horizontal).
 - ⬜ Sigue sin poder verificarse por mí: sonido a oído, iPad real, juego por una persona, despliegue en Pages.

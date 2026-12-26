@@ -24,11 +24,12 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FALLA ' + m)
     const px = await G(() => { const c = document.querySelector('canvas'); const x = c.getContext('2d'); const d = x.getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 997) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return s.size; });
     ok(px > 15, `el lienzo tiene contenido (${px} colores)`);
     // comprar un solar y construir tocando el mapa
-    const where = await G(() => { const A = window.__game.api, g = A.g(), v = window.__game.view; const vis = l => { const X = v.ox + l.cx * v.s, Y = v.oy + (l.by - 30) * v.s; return X > v.x + 20 && X < v.x + v.w - 20 && Y > v.y + 25 && Y < v.y + v.h - 20; }; const l = g.lots.find(l => l.state === 'venta' && vis(l)) || g.lots.find(l => l.state === 'venta'); return { x: v.ox + l.cx * v.s, y: v.oy + (l.by - 30) * v.s, id: l.id, money: g.money }; });
+    const where = await G(() => { const A = window.__game.api, g = A.g(), v = window.__game.view; const vis = l => { const X = v.ox + l.cx * v.s, Y = v.oy + (l.by - 50) * v.s; return X > v.x + 20 && X < v.x + v.w - 20 && Y > v.y + 25 && Y < v.y + v.h - 20; }; const l = g.lots.find(l => l.state === 'venta' && vis(l)) || g.lots.find(l => l.state === 'venta'); return { x: v.ox + l.cx * v.s, y: v.oy + (l.by - 50) * v.s, id: l.id, money: g.money }; });
     await pt(where.x, where.y); await p.waitForTimeout(300);
     ok(await p.locator('[data-do=buy]').count() > 0, 'al tocar un solar «SE VENDE» aparece Comprar'); await tap('[data-do=buy]'); await p.waitForTimeout(300);
     ok(await G(() => window.__game.api.g().money) < where.money, 'comprar descuenta dinero');
-    await pt(where.x, where.y); await p.waitForTimeout(300);
+    const w2 = await p.evaluate(id => { const v = window.__game.view, l = window.__game.api.g().lots[id]; return { x: v.ox + l.cx * v.s, y: v.oy + (l.by - 50) * v.s }; }, where.id);
+    await pt(w2.x, w2.y); await p.waitForTimeout(300);
     ok(await p.locator('[data-do^="build:"]').count() > 0, 'solar propio muestra Construir'); await tap('[data-do^="build:"]'); await p.waitForTimeout(300);
     ok(await G(() => window.__game.api.g().lots.some(l => l.state === 'obra')), 'construir inicia la obra');
     await G(() => window.__game.sim(40)); ok(await G(() => window.__game.api.g().lots.some(l => l.state === 'edif' && l.invested > 0)), 'la obra termina');

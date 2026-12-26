@@ -226,6 +226,15 @@ function layoutView(reset = false) {
   }
   clampCam();
 }
+// al seleccionar un solar (o cambiar la altura del panel) desplaza el mapa para que no quede tapado por el panel
+let ensureKey = '';
+function ensureSelectedVisible() {
+  if (!selected) { ensureKey = ''; return; }
+  const k = selected.id + ':' + Math.round(view.h); if (k === ensureKey) return; ensureKey = k;
+  const sy = view.oy + (selected.by - 30) * view.s, top = view.y + 60, bot = view.y + view.h - 12;
+  if (sy < top) view.oy += top - sy; else if (sy > bot) view.oy += bot - sy; else return;
+  clampCam();
+}
 function clampCam() {
   const ww = (WORLD_W + 2 * MARGIN) * view.s, wh = WORLD_H * view.s, m = MARGIN * view.s;
   view.ox = ww <= view.w ? view.x + m + (view.w - ww) / 2 : Math.min(view.x + m, Math.max(view.x + view.w - ww + m, view.ox));
@@ -548,7 +557,7 @@ function ui() {
   bottom.innerHTML = `<div class="tabs">${tabs}</div><div class="body ${selected ? 'p-lot' : 'p-' + tab}"><canvas id="thumb" width="140" height="120"></canvas>${body}</div>`;
   drawThumb();
   updateHint();
-  layoutView();
+  layoutView(); ensureSelectedVisible();
 }
 function lotBody(l: Lot): string {
   const close = `<button class="x" data-close="1">✕</button>`;
