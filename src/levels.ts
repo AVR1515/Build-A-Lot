@@ -6,7 +6,8 @@ export type Goal =
   | { t: 'count'; kind: Kind; n: number }
   | { t: 'noEmpty' }
   | { t: 'appeal'; n: number }
-  | { t: 'rent'; n: number };
+  | { t: 'rent'; n: number }
+  | { t: 'sell'; n: number };
 
 export type LotSeed = { state: 'venta' | 'propio' | 'edif'; kind?: Kind; stars?: number; v: number };
 export interface Level {
@@ -61,6 +62,7 @@ export function makeLevel(id: number): Level {
   if (hood === 5 && j === 0) goals.push({ t: 'count', kind: 'surf', n: 1 });
   if (j === 1 && hood >= 1) goals.push({ t: 'appeal', n: 16 + hood * 5 });
   if (goals[0].t === 'stars' && goals[0].stars >= 4 && !goals.some(x => x.t === 'count' && x.kind === 'aserradero')) goals.push({ t: 'count', kind: 'aserradero', n: 1 }); // el permiso de 4 estrellas exige Aserradero
+  if (id === 2) goals.push({ t: 'sell', n: 1 });
   if (id >= 2) goals.push({ t: 'noEmpty' });
   goals.push({ t: 'rent', n: round(7000 * H.mult * (1 + id * 0.05)) });
 

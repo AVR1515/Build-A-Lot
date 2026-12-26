@@ -29,6 +29,9 @@ function runBot([id, period]) {
       }
       if (l && prep(l)) { if (!buildOn(l, goal.kind)) reserved = l; }
     }
+    // 1a) meta de vender casas (tutorial)
+    const sg2 = lv.goals.find(x => x.t === 'sell');
+    if (sg2 && !A.goalOk(sg2) && !g.lots.some(l => l.selling)) { const v = g.lots.filter(x => x.state === 'edif' && isHouse(x.kind) && !x.job).sort((a, b) => a.invested - b.invested)[0]; if (v) A.act.sell(v); }
     // 1b) meta de atractivo: pintar y ajardinar
     const ag = lv.goals.find(x => x.t === 'appeal');
     if (ag && !A.goalOk(ag)) for (const l of g.lots) if (l.state === 'edif' && isHouse(l.kind) && !l.job) { if (!l.paint && g.money > 12000 && g.materials > 40) A.act.paint(l); if (!l.garden && g.money > 12000 && g.materials > 40) A.act.garden(l); }

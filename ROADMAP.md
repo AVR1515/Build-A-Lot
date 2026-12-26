@@ -174,3 +174,11 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Medidor «Cobrando renta…» (renta actual / potencial) y entrega de materiales con barra de progreso (más rápida con Aserradero).
 - ✅ Venta con cartel «SE VENDE» que tarda 7 s en concretarse (sin renta mientras tanto).
 - ✅ Flechas amarillas del tutorial (solares, botones, monedas). ✅ Panel de construcción con selector de edificios y estadísticas (renta, materiales, trabajadores, valor, tiempo).
+
+## Cierre de los detalles del video (tutorial)
+- ✅ Tutorial de 3 niveles (Valle Verde 1–3) con mensaje del alcalde propio en cada uno, globos numerados y flechas amarillas: comprar → construir → cobrar → pestaña Dinero y Metas → mejorar (nivel 1); construir 2 casas → Trabajadores → cobrar (nivel 2); pestaña Materiales → pedir → vender con cartel (nivel 3, con meta «Vender 1 casa»).
+- ✅ Botón «SALTAR TUTORIAL» arriba a la izquierda, retrato redondo del alcalde con su nombre, retrato del capataz abajo a la derecha.
+- ✅ Panel inferior con color por pestaña (verde dinero, dorado trabajadores, rojo materiales, azul planos/solar), miniatura con arte propio, siluetas de fondo, medidor «Cobrando renta» y «Metas del barrio» en dos columnas, barra grande «Entregando materiales» y «Construyendo…» con martillo.
+- ✅ Barra flotante «CONSTRUYENDO» con martillo animado sobre la obra, franja «Metas:» arriba, flecha amarilla hacia las pestañas.
+- ✅ Mensaje del alcalde con tres miniaturas y botón CONTINUAR.
+- ⬜ No replicado (por decisión de originalidad/falta de material): ventana «Tutorial Panel» con video incrustado y las cifras exactas del original.
