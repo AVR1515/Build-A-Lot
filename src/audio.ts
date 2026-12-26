@@ -1,13 +1,13 @@
 // Audio original sintetizado con Web Audio: efectos y una melodía propia de "obra alegre".
 let ac: AudioContext | null = null;
 let master: GainNode, musicG: GainNode, sfxG: GainNode;
-export const settings = { music: true, sfx: true };
+export const settings = { music: true, sfx: true, vol: 0.8 };
 let playing = false, timer = 0, nextT = 0, step = 0;
 
 function ensure() {
   if (ac) return ac;
   const A = window.AudioContext || (window as any).webkitAudioContext; if (!A) return null;
-  ac = new A(); master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+  ac = new A(); master = ac.createGain(); master.gain.value = settings.vol; master.connect(ac.destination);
   musicG = ac.createGain(); musicG.gain.value = 0.22; musicG.connect(master);
   sfxG = ac.createGain(); sfxG.gain.value = 0.5; sfxG.connect(master);
   return ac;
@@ -68,3 +68,5 @@ export function startMusic() {
 }
 export function stopMusic() { playing = false; clearInterval(timer); }
 export function setMusic(on: boolean) { settings.music = on; on ? startMusic() : stopMusic(); }
+
+export function setVolume(v: number) { settings.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = settings.vol; }

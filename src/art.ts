@@ -5,6 +5,8 @@ export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
 let THEME: Theme = 'verano';
 export const setTheme = (t: Theme) => { THEME = t; };
+let NIGHT = 0;
+export const setNight = (n: number) => { NIGHT = n; };
 
 type Tex = 'siding' | 'brick' | 'stucco' | 'stone' | 'wood' | 'metal';
 interface Style { floors: number; w: number; wall: string; roof: string; trim: string; door: string; rh: number; tex: Tex; beams?: boolean; columns?: boolean; tower?: boolean }
@@ -43,7 +45,8 @@ function poly(c: CanvasRenderingContext2D, pts: number[][], fill: string | Canva
 function vgrad(c: CanvasRenderingContext2D, y0: number, y1: number, a: string, b: string) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
 function hgrad(c: CanvasRenderingContext2D, x0: number, x1: number, a: string, b: string, m?: string) { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, a); if (m) g.addColorStop(0.45, m); g.addColorStop(1, b); return g; }
 
-function win(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, trim: string, shutters: boolean, lit: boolean) {
+function win(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, trim: string, shutters: boolean, lit0: boolean) {
+  const lit = lit0 || (NIGHT > 0.45 && Math.abs(Math.floor(x * 7 + y * 3)) % 3 !== 0);
   if (shutters) { c.fillStyle = '#3d6b4a'; c.fillRect(x - 5, y, 4, h); c.fillRect(x + w + 1, y, 4, h); c.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 2; k < h; k += 3) { c.fillRect(x - 5, y + k, 4, 0.7); c.fillRect(x + w + 1, y + k, 4, 0.7); } }
   c.fillStyle = trim; c.fillRect(x - 1.5, y - 1.5, w + 3, h + 3);
   c.fillStyle = lit ? vgrad(c, y, y + h, '#fff2b8', '#f0b64a') : vgrad(c, y, y + h, '#cdeefc', '#5a8fb0'); c.fillRect(x, y, w, h);
@@ -171,9 +174,23 @@ export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: num
     texture(c, 'brick', cx - 6, top, 12, yT - rh * 0.1 - top, 3, '#9a4a3a'); c.fillStyle = '#4a2a22'; c.fillRect(cx - 7, top - 2, 14, 3);
     if (kind === 'aserradero' || kind === 'rancho') { c.fillStyle = 'rgba(210,210,215,.55)'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(cx + Math.sin(t * 1.5 + i) * 4 + i * 2, top - 8 - i * 9 - ((t * 8) % 9), 4 + i * 1.6, 0, 7); c.fill(); } }
   }
+  if (kind === 'aserradero') {
+    c.save(); c.translate(0, yT + 15); c.rotate(t * 2.5); c.fillStyle = '#c9ced6'; c.strokeStyle = '#555a62'; c.lineWidth = 1;
+    c.beginPath(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 8 : 12, an = k * Math.PI / 8; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#555a62'; c.beginPath(); c.arc(0, 0, 2.6, 0, 7); c.fill(); c.restore();
+    c.fillStyle = '#d8b878'; for (let k = 0; k < 4; k++) c.fillRect(-w / 2 - 22, -3 - k * 4, 20, 3.4);
+  }
   if (kind === 'banco') {
+    c.fillStyle = '#c9c9ce'; for (let k = 0; k < 3; k++) { c.fillRect(-34 - k * 4, -k * 3 - 3, 68 + k * 8, 3.4); }
+    for (const fx of [-w / 2 + 6, w / 2 - 6]) { c.fillStyle = '#6a5a4a'; c.fillRect(fx - 1, yT - 20, 2, 26); c.fillStyle = '#2f6fb5'; c.beginPath(); c.moveTo(fx + 1, yT - 20); c.lineTo(fx + 15, yT - 16 + Math.sin(t * 3 + fx) * 2); c.lineTo(fx + 1, yT - 10); c.fill(); }
+    c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, yT + 20, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 20); c.lineTo(0, yT + 15); c.moveTo(0, yT + 20); c.lineTo(4, yT + 22); c.stroke();
     poly(c, [[-w / 2 + 14, yT - 4], [w / 2 - 14, yT - 4], [w / 2 - 14, yT - 26], [-w / 2 + 14, yT - 26]], '#2c4a2a', '#e8c04a', 1.8);
     c.font = 'bold 18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#0a2a0a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 9); c.fillText('$$$', 0, yT - 9);
+  }
+  if (kind === 'taller') {
+    for (const vx of [-w / 2 + 22, -w / 2 + 52]) { c.fillStyle = '#8b919a'; c.fillRect(vx, yT - rh + 2, 12, 9); c.fillStyle = '#5b616a'; c.fillRect(vx - 2, yT - rh, 16, 3); }
+    c.strokeStyle = '#e8c23a'; c.lineWidth = 2; c.strokeRect(w / 2 - 34, yT + 22, 20, 12);
+    c.strokeStyle = '#555'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(w / 2 - 28, yT + 32); c.lineTo(w / 2 - 20, yT + 24); c.stroke(); c.beginPath(); c.arc(w / 2 - 19, yT + 23, 2.4, 0, 7); c.stroke();
   }
   if (kind === 'taller') { c.font = 'bold 9px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('TALLER', 0, yT + 16); }
   if (house && stars >= 4) { c.fillStyle = '#e8c04a'; c.fillRect(-1, yT - rh - 30, 2, 18); poly(c, [[1, yT - rh - 30], [15, yT - rh - 26 + Math.sin(t * 3) * 1.8], [1, yT - rh - 21]], '#e4452f'); }

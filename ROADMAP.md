@@ -6,6 +6,26 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 
 ---
 
+## Estado actual (actualizado)
+
+| Fase | Estado | Notas |
+|---|---|---|
+| 1 Diseño y fundamentos | ✅ | Vite + TypeScript + Canvas, GitHub Pages por Actions |
+| 2 Motor y datos | ✅ | Bucle, lotes, niveles generados por datos |
+| 3 Economía y recursos | ✅ | Dinero, materiales, trabajadores, impuestos, rentas por monedas |
+| 4 Casas y construcción | ✅ | 6 tipos de casa, 4 mejoras (la 4.ª con permiso), vender, obras con andamios |
+| 5 Edificios funcionales | ✅ | Taller, aserradero, banco |
+| 6 Trabajadores e IA | 🟡 | Obreros visibles caminando/martillando; sin pathfinding real (paseos por caminos) |
+| 7 Niveles y progresión | ✅ | 35 niveles, 7 barrios, estrellas por tiempo, Modo Casual, tutorial |
+| 8 Eventos y sistemas | ✅ | Reparaciones, inspecciones, auge inmobiliario, 12 logros |
+| 9 Interfaz | ✅ | Menús, pestañas, pausa, atajos de teclado, táctil, metas plegables en móvil |
+| 10 Arte | 🟡 | Procedural y en mejora continua; ciclo día/noche, temas por barrio, partículas |
+| 11 Audio | 🟡 | Música y efectos sintetizados; **falta escucharlos y afinarlos** |
+| 12 Guardado | ✅ | Autoguardado, progreso, exportar/importar |
+| 13 Calidad y balance | 🟡 | Prueba de humo + bot que gana 35/35; falta playtest humano e iPad real |
+| 14 Lanzamiento v1.0 | ⬜ | Fusionar a `main` y activar Pages |
+| 15 Expansión | ⬜ | Editor de niveles, modo infinito, más barrios |
+
 ## 0. Resumen de investigación
 
 **Fuentes consultadas:** solo resultados de búsqueda (Wikipedia, GiantBomb, Gamezebo, Casual Game Guides, wiki de fandom). Las páginas completas no se pudieron abrir (la red de esta sesión las bloquea), así que lo de abajo sale de extractos y es **parcial**. Los números exactos hay que verificarlos o rebalancearlos jugando.

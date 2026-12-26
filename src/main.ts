@@ -1,7 +1,7 @@
 // Construye tu Pueblo — juego de gestión inmobiliaria (original)
-import { drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
+import { setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
 import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, Level } from './levels';
-import { sfx, unlock, startMusic, setMusic, settings } from './audio';
+import { sfx, unlock, startMusic, setMusic, setVolume, settings } from './audio';
 
 type LotState = 'venta' | 'propio' | 'obra' | 'edif';
 type IssueKind = 'electrico' | 'tuberia' | 'techo';
@@ -16,7 +16,7 @@ interface Game {
   tut: { buy: number; build: number; coin: number; upgrade: number; done: boolean };
 }
 interface Stats { coins: number; built: number; upgrades: number; repairs: number; sold: number; castles: number; earned: number }
-interface Progress { unlocked: number; stars: number[]; music: boolean; sfx: boolean; stats: Stats; ach: string[] }
+interface Progress { unlocked: number; stars: number[]; music: boolean; sfx: boolean; vol: number; calm: boolean; stats: Stats; ach: string[] }
 
 const SAVE_KEY = 'construye-tu-pueblo-game-v4', PROG_KEY = 'construye-tu-pueblo-progress-v1';
 const RENT_EVERY = 12, TAX_EVERY = 60;
@@ -40,9 +40,9 @@ const ISSUES: Record<IssueKind, { icon: string; text: string; base: number }> = 
 const fmt = (n: number) => '$' + Math.round(n).toLocaleString('es-ES');
 
 // ---------- estado ----------
-const freshProgress = (): Progress => ({ unlocked: 0, stars: [], music: true, sfx: true, ach: [], stats: { coins: 0, built: 0, upgrades: 0, repairs: 0, sold: 0, castles: 0, earned: 0 } });
+const freshProgress = (): Progress => ({ unlocked: 0, stars: [], music: true, sfx: true, vol: 0.8, calm: false, ach: [], stats: { coins: 0, built: 0, upgrades: 0, repairs: 0, sold: 0, castles: 0, earned: 0 } });
 let progress: Progress = (() => { try { const s = localStorage.getItem(PROG_KEY); if (s) { const p = JSON.parse(s), f = freshProgress(); return { ...f, ...p, stats: { ...f.stats, ...(p.stats ?? {}) } }; } } catch { /* */ } return freshProgress(); })();
-settings.music = progress.music; settings.sfx = progress.sfx;
+settings.music = progress.music; settings.sfx = progress.sfx; setVolume(progress.vol);
 const saveProgress = () => localStorage.setItem(PROG_KEY, JSON.stringify(progress));
 
 let lv: Level = makeLevel(0);
@@ -173,6 +173,19 @@ function resume() {
   try { g = JSON.parse(localStorage.getItem(SAVE_KEY)!) as Game; lv = makeLevel(g.levelId); } catch { return startLevel(0, false); }
   selected = null; paintLevelBg(); go('game'); layoutView(true); uiKey = ''; startMusic();
 }
+function exportSave() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify({ progress, game: localStorage.getItem(SAVE_KEY) }))));
+  navigator.clipboard?.writeText(code).then(() => say('Código copiado al portapapeles', false)).catch(() => window.prompt('Copia tu código de guardado:', code));
+  if (!navigator.clipboard) window.prompt('Copia tu código de guardado:', code);
+}
+function importSave() {
+  const code = window.prompt('Pega tu código de guardado:'); if (!code) return;
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (!d.progress || typeof d.progress.unlocked !== 'number') throw new Error('formato');
+    localStorage.setItem(PROG_KEY, JSON.stringify(d.progress)); if (d.game) localStorage.setItem(SAVE_KEY, d.game); location.reload();
+  } catch { say('Código no válido'); }
+}
 function go(s: typeof screen) {
   screen = s; document.body.dataset.screen = s; overlay.style.display = 'none';
   renderScreen(); requestAnimationFrame(() => layoutView(s === 'game'));
@@ -201,6 +214,9 @@ function renderScreen() {
     <li>🖐️ Arrastra para mover el mapa; pellizca o usa la rueda para acercar.</li></ul><button class="alt" data-m="menu">← Volver</button></div>`;
   else if (screen === 'options') h = `<div class="card"><h2>Opciones</h2>
     <button data-o="music">Música: ${settings.music ? 'Sí' : 'No'}</button><button data-o="sfx">Efectos: ${settings.sfx ? 'Sí' : 'No'}</button>
+    <div class="row"><button data-o="vol-">−</button><span>Volumen ${Math.round(settings.vol * 100)}%</span><button data-o="vol+">+</button></div>
+    <button data-o="calm">Animaciones ambientales: ${progress.calm ? 'No' : 'Sí'}</button>
+    <button data-o="export">Exportar partida</button><button data-o="import">Importar partida</button>
     <button class="bad" data-o="reset">Borrar progreso</button><button class="alt" data-m="${prevScreen}">← Volver</button></div>`;
   else if (screen === 'pause') h = `<div class="card"><h2>Pausa</h2><button data-m="resumeGame">Reanudar</button><button data-m="restart">Reiniciar nivel</button><button data-o="music">Música: ${settings.music ? 'Sí' : 'No'}</button><button data-o="sfx">Efectos: ${settings.sfx ? 'Sí' : 'No'}</button><button class="alt" data-m="exit">Salir al menú</button></div>`;
   screenEl.innerHTML = h;
@@ -211,8 +227,12 @@ screenEl.addEventListener('click', e => {
   unlock(); sfx('click'); const d = b.dataset;
   if (d.lv) startLevel(+d.lv, mode === 'casual');
   else if (d.o === 'music') { setMusic(!settings.music); progress.music = settings.music; saveProgress(); renderScreen(); }
+  else if (d.o === 'vol-' || d.o === 'vol+') { setVolume(settings.vol + (d.o === 'vol+' ? 0.1 : -0.1)); progress.vol = settings.vol; saveProgress(); sfx('click'); renderScreen(); }
+  else if (d.o === 'calm') { progress.calm = !progress.calm; saveProgress(); renderScreen(); }
+  else if (d.o === 'export') exportSave();
+  else if (d.o === 'import') importSave();
   else if (d.o === 'sfx') { settings.sfx = !settings.sfx; progress.sfx = settings.sfx; saveProgress(); renderScreen(); }
-  else if (d.o === 'reset') { if (b.dataset.sure) { progress = freshProgress(); localStorage.removeItem(SAVE_KEY); saveProgress(); renderScreen(); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } }
+  else if (d.o === 'reset') { if (b.dataset.sure) { progress = freshProgress(); setVolume(0.8); localStorage.removeItem(SAVE_KEY); saveProgress(); renderScreen(); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } }
   else switch (d.m) {
     case 'continue': resume(); break;
     case 'campaign': mode = 'campaign'; go('levels'); break;
@@ -284,6 +304,7 @@ function render(now: number) {
   ctx.fillStyle = '#4a7a36'; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.beginPath(); ctx.rect(view.x, view.y, view.w, view.h); ctx.clip();
   ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
+  { const ph = ((g.elapsed % 300) / 300); setNight(Math.max(0, (0.5 - 0.5 * Math.cos(2 * Math.PI * ph) - 0.5) / 0.5)); }
   ctx.drawImage(bg, -MARGIN, 0, WORLD_W + 2 * MARGIN, WORLD_H);
   // trabajadores libres paseando por los caminos
   const fw = Math.max(0, free());
@@ -301,7 +322,9 @@ function render(now: number) {
     if (l.coin > 0) { ctx.save(); ctx.translate(82, -20 + Math.sin(t * 4 + l.id) * 3); drawCoin(ctx, t); ctx.restore(); }
     ctx.restore();
   }
-  drawAmbient(ctx, t, lv.theme);
+  { const ph = ((g.elapsed % 300) / 300), dk = Math.max(0, (0.5 - 0.5 * Math.cos(2 * Math.PI * ph) - 0.5) / 0.5);
+    ctx.fillStyle = `rgba(12,22,70,${dk * 0.38})`; ctx.fillRect(-MARGIN, 0, WORLD_W + 2 * MARGIN, WORLD_H); }
+  if (!progress.calm) drawAmbient(ctx, t, lv.theme);
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t -= 1 / 60; f.y -= 0.7; if (f.t <= 0) { floats.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
@@ -457,6 +480,19 @@ function tap(sx: number, sy: number) {
   const hit = [...g.lots].sort((a, b) => b.by - a.by).find(l => Math.abs(p.x - l.cx) < 78 && p.y > l.by - 135 && p.y < l.by + 26);
   selected = hit ?? null; sellArm = -1; uiKey = ''; if (hit) sfx('click');
 }
+
+addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (screen !== 'game' && screen !== 'pause') return;
+  const k = e.key;
+  if (k === 'Escape') { if (screen === 'pause') go('game'); else { prevScreen = 'pause'; go('pause'); } }
+  else if (screen !== 'game') return;
+  else if (k === ' ') { speed = speed === 1 ? 2 : 1; topKey = ''; e.preventDefault(); }
+  else if (k >= '1' && k <= '4') { tab = (['money', 'workers', 'mats', 'plans'] as Tab[])[+k - 1]; selected = null; uiKey = ''; }
+  else if (k === '+' || k === '=') zoomAt(W / 2, view.y + view.h / 2, 1.15);
+  else if (k === '-') zoomAt(W / 2, view.y + view.h / 2, 0.87);
+  else if (k.startsWith('Arrow')) { const d = 50; view.ox += k === 'ArrowLeft' ? d : k === 'ArrowRight' ? -d : 0; view.oy += k === 'ArrowUp' ? d : k === 'ArrowDown' ? -d : 0; clampCam(); e.preventDefault(); }
+});
 
 function frame(now: number) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
