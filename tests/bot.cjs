@@ -24,8 +24,8 @@ function runBot([id, period]) {
       let l = spot();
       if (!l && g.money < need * 0.9) continue; // espera a juntar dinero antes de vender nada
       if (!l) { // sin sitio: vende la casa de menor valor para hacer espacio
-        const v = g.lots.filter(x => x.state === 'edif' && isHouse(x.kind) && !x.job).sort((a, b) => a.invested - b.invested)[0];
-        if (v) { A.act.sell(v); l = v; }
+        const v = g.lots.filter(x => x.state === 'edif' && isHouse(x.kind) && !x.job && !x.selling).sort((a, b) => a.invested - b.invested)[0];
+        if (v) { A.act.sell(v); continue; }
       }
       if (l && prep(l)) { if (!buildOn(l, goal.kind)) reserved = l; }
     }

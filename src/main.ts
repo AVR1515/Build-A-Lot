@@ -8,7 +8,7 @@ type IssueKind = 'electrico' | 'tuberia' | 'techo';
 interface Lot {
   id: number; cx: number; by: number; v: number; state: LotState; kind: Kind | null; stars: number; invested: number;
   job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number; w?: number }; coin: number;
-  issue: null | { kind: IssueKind; cost: number }; insp?: boolean; paint?: boolean; garden?: boolean;
+  issue: null | { kind: IssueKind; cost: number }; insp?: boolean; paint?: boolean; garden?: boolean; selling?: { t: number; total: number };
 }
 interface Game {
   delivery?: { n: number; t: number; total: number };
@@ -101,7 +101,7 @@ const appealOf = (l: Lot): number => {
   return Math.max(-10, Math.min(30, a));
 };
 const totalAppeal = () => g.lots.reduce((a, l) => a + appealOf(l), 0);
-const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.05 * (1 + 0.15 * l.stars) * (1 + 0.02 * appealOf(l)) * (boosted() ? 2 : 1)) : 0);
+const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && !l.selling && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.05 * (1 + 0.15 * l.stars) * (1 + 0.02 * appealOf(l)) * (boosted() ? 2 : 1)) : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const sellPrice = (l: Lot) => Math.round(l.invested * (1 + 0.1 * l.stars) * (1 + 0.01 * appealOf(l)));
 const repairCost = (l: Lot) => Math.round(l.issue!.cost * (has('taller') ? 0.75 : 1) / 100) * 100;
@@ -347,13 +347,14 @@ function tick(dt: number) {
       l.job = null; l.state = 'edif'; sfx(l.stars > 0 ? 'star' : 'done'); checkAch();
     }
   }
+  for (const l of g.lots) if (l.selling) { l.selling.t -= dt; if (l.selling.t <= 0) act.finishSale(l); }
   if (g.delivery) { g.delivery.t -= dt; if (g.delivery.t <= 0) { g.materials += g.delivery.n; say(`Llegaron ${g.delivery.n} materiales`, false); g.delivery = undefined; sfx('done'); } }
   rentT += dt; taxT += dt; g.issueT -= dt; g.eventT = (g.eventT ?? 100) - dt;
   if (rentT >= RENT_EVERY) { rentT = 0; if (has('banco') && g.money > 0) { const i = Math.min(g.money * 0.02, P(5000)); g.money += i; g.earned += i; } for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
   if (taxT >= TAX_EVERY) { taxT = 0; g.money -= Math.round(150 * lv.mult) * g.lots.filter(l => l.state !== 'venta').length; }
   if (g.issueT <= 0) {
     g.issueT = 45 + Math.random() * 40;
-    const c = g.lots.filter(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.issue && !l.insp);
+    const c = g.lots.filter(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.issue && !l.insp && !l.selling);
     if (c.length > 1) { const l = c[Math.floor(Math.random() * c.length)], k = (['electrico', 'tuberia', 'techo'] as IssueKind[])[Math.floor(Math.random() * 3)]; l.issue = { kind: k, cost: P(ISSUES[k].base) }; l.coin = 0; say(`¡${ISSUES[k].text} en una casa!`); }
   }
   if (g.eventT <= 0) {
@@ -412,7 +413,7 @@ function render(now: number) {
     if (l.state === 'venta') drawForSale(ctx, fmt(land()));
     else if (l.state === 'propio') drawEmptyLot(ctx);
     else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, l.v, Math.max(0, Math.min(1, (l.job.age ?? 2) / 1.5, l.job.t / 1.2)));
-    else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, l.v); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); if (isHouse(l.kind)) { ctx.save(); ctx.translate(-66, 26); drawFace(ctx, appealOf(l)); ctx.restore(); } }
+    else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, l.v); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); if (l.selling) { ctx.save(); ctx.translate(78, 14); ctx.scale(0.62, 0.62); drawForSale(ctx, fmt(sellPrice(l)), true); ctx.restore(); } if (isHouse(l.kind)) { ctx.save(); ctx.translate(-66, 26); drawFace(ctx, appealOf(l)); ctx.restore(); } }
     if (l.state === 'obra' && l.job) { const p = 1 - l.job.t / l.job.total; ctx.fillStyle = '#000a'; ctx.fillRect(-32, -150, 64, 9); ctx.fillStyle = l.job.type === 'repair' ? '#f2a43a' : '#8fd16b'; ctx.fillRect(-30, -148, 60 * p, 5); }
     if (l.issue && !l.job) { ctx.save(); ctx.translate(-70, -90); drawBubble(ctx, ISSUES[l.issue.kind].icon, t); ctx.restore(); }
     if (l.coin > 0) { ctx.save(); ctx.translate(82, -20 + Math.sin(t * 4 + l.id) * 3); drawCoin(ctx, t); ctx.restore(); }
@@ -446,26 +447,34 @@ const act = {
     l.kind = k; l.stars = 0; l.invested += cost(k); l.state = 'obra'; l.job = { type: 'build', t: tm, total: tm, w: crew(k) }; g.tut.build++; sfx('build');
   },
   upgrade(l: Lot) {
+    if (l.selling) return;
     if (free() <= 0) return noWorker();
     const c = upCost(l); if (!spend(c.money, c.mat)) return;
     l.invested += c.money; l.state = 'obra'; l.job = { type: 'upgrade', t: c.time, total: c.time }; sfx('build');
   },
   repair(l: Lot) {
+    if (l.selling) return;
     if (free() <= 0) return noWorker();
     if (!spend(repairCost(l))) return;
     const tm = buildTime(5); l.state = 'obra'; l.job = { type: 'repair', t: tm, total: tm }; sfx('build');
   },
-  paint(l: Lot) { if (l.paint) return; if (!spend(P(2000), 15)) return; l.paint = true; sfx('done'); },
-  garden(l: Lot) { if (l.garden) return; if (!spend(P(3000), 20)) return; l.garden = true; sfx('done'); },
+  paint(l: Lot) { if (l.paint || l.selling) return; if (!spend(P(2000), 15)) return; l.paint = true; sfx('done'); },
+  garden(l: Lot) { if (l.garden || l.selling) return; if (!spend(P(3000), 20)) return; l.garden = true; sfx('done'); },
   inspect(l: Lot) {
+    if (l.selling) return;
     if (!has('taller')) return say('Necesitas un Taller para inspeccionar');
     if (!spend(P(1500))) return;
     l.insp = true; sfx('done'); say('Casa inspeccionada: no sufrirá averías hasta que la mejores o vendas', false);
   },
+  /** Pone la casa en venta: aparece el cartel «SE VENDE» y se cobra al terminar la venta. */
   sell(l: Lot) {
+    if (l.selling) return;
+    const tt = 7; l.selling = { t: tt, total: tt }; l.coin = 0; sfx('buy'); say('Casa en venta…', false);
+  },
+  finishSale(l: Lot) {
     progress.stats.sold++; checkAch();
     const p = sellPrice(l); g.money += p; floats.push({ x: l.cx, y: l.by - 80, txt: '+' + fmt(p), t: 1.6 }); sfx('coin');
-    Object.assign(l, { state: 'venta', kind: null, stars: 0, invested: 0, job: null, coin: 0, issue: null, insp: false, paint: false, garden: false }); selected = null;
+    Object.assign(l, { state: 'venta', kind: null, stars: 0, invested: 0, job: null, coin: 0, issue: null, insp: false, paint: false, garden: false, selling: undefined }); if (selected === l) selected = null;
   },
 };
 
@@ -486,7 +495,7 @@ function ui() {
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
       <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([!!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const key = JSON.stringify([!!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
@@ -506,6 +515,7 @@ function lotBody(l: Lot): string {
   if (l.state === 'propio') return `<div class="info">${close}<h3>Solar vacío</h3><p>Elige qué construir (las casas grandes necesitan varios trabajadores libres 👷 y materiales):</p><div class="plans">${g.blueprints.map(k => `<button data-do="build:${k}">${BASE[k].name}<br><small>${fmt(cost(k))} · ${BASE[k].mat}🪵 · 👷${crew(k)}</small></button>`).join('')}</div></div>`;
   if (l.state === 'obra') return `<div class="info">${close}<h3>${l.job?.type === 'upgrade' ? 'Mejorando' : l.job?.type === 'repair' ? 'Reparando' : 'Construyendo'} ${BASE[l.kind!].name}…</h3><div class="pb"><i id="pbar"></i></div></div>`;
   const k = BASE[l.kind!], house = isHouse(l.kind!);
+  if (l.selling) return `<div class="info">${close}<h3>Vendiendo ${k.name}…</h3><p>Cartel «SE VENDE» puesto. Recibirás <b>${fmt(sellPrice(l))}</b> cuando se concrete la venta.</p><div class="meter"><i id="sellbar"></i></div></div>`;
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
@@ -542,6 +552,22 @@ function updateHint() {
     npcKey = key; hintEl.style.display = cur ? 'flex' : 'none';
     if (cur) hintEl.innerHTML = `<div class="bub">${cur.text}${cur.who === 'mayor' && g.levelId === 0 && !npcTemp ? '<br><button data-skiptut="1">Saltar tutorial</button>' : ''}</div><div class="av">${avatarSVG(cur.who, mayorIdx())}</div><small>${cur.who === 'mayor' ? MAYORS[mayorIdx()][0] : 'Capataz'}</small>`;
   }
+}
+// ---------- flecha amarilla del tutorial ----------
+const arrowEl = document.createElement('div'); arrowEl.id = 'arrow'; arrowEl.textContent = '⬇'; document.body.appendChild(arrowEl);
+function tutArrow() {
+  let pos: { x: number; y: number; side?: boolean } | null = null;
+  if (g.levelId === 0 && !g.casual && !g.tut.done && screen === 'game' && g.status === 'play' && !introOpen && !g.mode) {
+    const T = g.tut, domT = (sel: string) => { const e = bottom.querySelector(sel) as HTMLElement | null; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left - 26, y: r.top + r.height / 2, side: true }; };
+    const lotT = (l: Lot | undefined, dx = 0, dy = -118) => (l ? { x: view.ox + (l.cx + dx) * view.s, y: view.oy + (l.by + dy) * view.s } : null);
+    const sel = selected;
+    if (!T.buy) pos = sel?.state === 'venta' ? domT('[data-do="buy"]') : lotT(g.lots.find(l => l.state === 'venta'), 0, -90);
+    else if (!T.build) pos = sel?.state === 'propio' ? domT('[data-do^="build:"]') : lotT(g.lots.find(l => l.state === 'propio'), 0, -40);
+    else if (!T.coin) { const l = g.lots.find(l => l.coin > 0); pos = lotT(l, 82, -70); }
+    else if (!T.upgrade) pos = sel?.state === 'edif' && sel.kind && isHouse(sel.kind) ? domT('[data-do="upgrade"]') : lotT(g.lots.find(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.selling), 0, -150);
+  }
+  if (!pos || pos.y < view.y - 20 || pos.y > window.innerHeight) { arrowEl.style.display = 'none'; return; }
+  arrowEl.className = pos.side ? 'side' : ''; arrowEl.style.display = 'block'; arrowEl.style.left = pos.x + 'px'; arrowEl.style.top = pos.y + 'px';
 }
 hintEl.addEventListener('click', e => { if ((e.target as HTMLElement).dataset.skiptut) { g.tut.done = true; sfx('click'); npcKey = ''; } });
 const INTRO: string[] = ['¡Bienvenido a Valle Verde! Aquí empieza tu carrera inmobiliaria.', '¡Qué vista tan bonita! El Lago Sereno necesita casas nuevas.', 'Las hojas del Bosque Otoño caen, pero los precios suben.', 'En la Cumbre Nevada se paga bien por un hogar abrigado.', 'La Mesa Dorada es dura, pero tiene mucho futuro.', 'Bahía Sol: ¡el mar atrae a los compradores!', 'Ciudad Jardín es la joya del condado. Demuéstranos tu talento.'];
@@ -620,7 +646,8 @@ addEventListener('keydown', e => {
 
 function frame(now: number) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
-  if (!introOpen) tick(dt * speed); render(now); ui();
+  if (!introOpen) tick(dt * speed); render(now); ui(); tutArrow();
+  const sb = document.getElementById('sellbar'); if (sb && selected?.selling) sb.style.width = (100 * (1 - selected.selling.t / selected.selling.total)) + '%';
   const rb = document.getElementById('rentbar'); if (rb) rb.style.width = (100 * rentT / RENT_EVERY) + '%';
   const mb = document.getElementById('matbar'); if (mb && g.delivery) mb.style.width = (100 * (1 - g.delivery.t / g.delivery.total)) + '%';
   const pb = document.getElementById('pbar'); if (pb && selected?.job) pb.style.width = (100 * (1 - selected.job.t / selected.job.total)) + '%';

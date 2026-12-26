@@ -172,5 +172,5 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Mensaje del alcalde al empezar cada nivel (retrato, globo y metas), globos del tutorial con el alcalde y botón «Saltar tutorial».
 - ✅ Capataz que avisa cuando no hay trabajadores libres suficientes.
 - ✅ Medidor «Cobrando renta…» (renta actual / potencial) y entrega de materiales con barra de progreso (más rápida con Aserradero).
-- ⬜ Venta con cartel «Se vende» que tarda en completarse (hoy es inmediata).
-- ⬜ Flechas amarillas del tutorial señalando botones; panel de construcción con selector de 6 casas y sus estadísticas.
+- ✅ Venta con cartel «SE VENDE» que tarda 7 s en concretarse (sin renta mientras tanto).
+- ✅ Flechas amarillas del tutorial (solares, botones, monedas). ⬜ Panel de construcción con selector de 6 casas y sus estadísticas.

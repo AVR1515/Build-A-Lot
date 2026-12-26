@@ -226,9 +226,10 @@ export function drawBubble(c: CanvasRenderingContext2D, icon: string, t: number)
   c.font = '18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(icon, 0, 6); c.restore();
 }
 
-export function drawForSale(c: CanvasRenderingContext2D, price: string) {
-  c.save(); c.fillStyle = lawn(); c.beginPath(); c.ellipse(0, -2, 74, 20, 0, 0, 7); c.fill();
-  c.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 9; i++) c.fillRect(-60 + i * 14, -10 + (i % 3) * 6, 5, 1.4);
+export function drawForSale(c: CanvasRenderingContext2D, price: string, signOnly = false) {
+  c.save();
+  if (!signOnly) { c.fillStyle = lawn(); c.beginPath(); c.ellipse(0, -2, 74, 20, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 9; i++) c.fillRect(-60 + i * 14, -10 + (i % 3) * 6, 5, 1.4); }
   c.strokeStyle = '#6a4a2a'; c.lineWidth = 3;
   c.beginPath(); c.moveTo(-26, 0); c.lineTo(-26, -58); c.moveTo(26, 0); c.lineTo(26, -58); c.stroke();
   poly(c, [[-40, -80], [40, -80], [40, -44], [-40, -44]], '#f7f4ea', '#6a4a2a', 2);
