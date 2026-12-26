@@ -86,7 +86,7 @@ const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor:
 const crew = (k: Kind) => CREW[k] ?? 1;
 const free = () => g.workers - g.lots.reduce((a, l) => a + (l.job ? l.job.w ?? 1 : 0), 0);
 const matPrice = () => P(has('aserradero') ? 500 : 1000);
-const hireCost = (n: number) => Math.round([0, 3000, 5500, 8000][n] * lv.mult * (has('taller') ? 0.8 : 1) / 100) * 100;
+const hireCost = (n: number) => Math.round([0, 3000, 5500, 8000][n] * lv.mult * (has('taller') ? 0.5 : 1) / 100) * 100;
 const buildTime = (t: number) => t * (has('taller') ? 0.6 : 1) * (g.trained ? 0.8 : 1);
 const permitFee = () => P(3000);
 const canPermit = () => has('aserradero');
@@ -509,7 +509,7 @@ function ui() {
     topKey = tk;
     top.innerHTML = `<button class="menu-btn" data-top="pause">☰</button><button class="menu-btn" data-top="speed">${speed === 1 ? '▶' : '▶▶'}</button><div class="clock"><span>${g.casual ? '∞ Casual' : '⏱ ' + fmtTime(left)}</span><div class="bar"><i style="width:${pct * 100}%;background:${pct < 0.2 ? '#e4452f' : '#6fd04a'}"></i></div></div>
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
-      <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
+      <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">💰 ${fmt(rentTotal())}/ciclo${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
   const key = JSON.stringify([demoArm, !!g.trained, buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
@@ -517,7 +517,7 @@ function ui() {
   let body = '';
   if (selected) body = lotBody(selected);
   else if (tab === 'money') body = `<div class="info"><h3>Dinero y Metas</h3><p>Dinero: <b>${fmt(g.money)}</b></p><p>💰 Cobrando renta…</p><div class="meter"><i id="rentbar"></i></div><p><small>Renta actual: <b>${fmt(rentTotal())}</b> · Potencial: <b>${fmt(g.lots.reduce((a, l) => a + (l.state === 'edif' && l.kind && isHouse(l.kind) ? Math.round(rentOf({ ...l, issue: null })) : 0), 0))}</b></small></p><p>${gl.map(x => `${x.ok ? '✅' : '⬜'} ${x.t}`).join('<br>')}</p><p class="hint">Toca las monedas junto a cada casa para cobrar la renta.</p></div>`;
-  else if (tab === 'workers') body = `<div class="info"><h3>Trabajadores</h3><p>Construyen, mejoran y reparan. Tienes ${g.workers} (${free()} libres). ${has('taller') ? 'Descuento por tener Taller.' : 'Un Taller abarata y acelera todo.'}</p><div class="btns">${[1, 2, 3].map(n => `<button data-hire="${n}">+${n} 👷<br><small>${fmt(hireCost(n))}</small></button>`).join('')}</div></div>`;
+  else if (tab === 'workers') { const busy = g.workers - Math.max(0, free()); body = `<div class="info"><h3>Trabajadores</h3><div class="wk">${Array.from({ length: 8 }, (_, n) => `<span class="w ${n < busy ? 'busy' : n < g.workers ? 'free' : 'none'}" title="${n < busy ? 'Ocupado' : n < g.workers ? 'Libre' : 'Sin contratar'}">${n < g.workers ? '👷' : '＋'}</span>`).join('')}</div><p>${g.workers} contratados · <b>${free()}</b> libres · <b>${busy}</b> ocupados. ${has('taller') ? 'Contratar sale a mitad de precio con tu Taller.' : 'Un Taller abarata y acelera todo.'} ${g.trained ? '✅ Entrenados.' : ''}</p><div class="btns">${[1, 2, 3].map(n => `<button data-hire="${n}">+${n} 👷<br><small>${fmt(hireCost(n))}</small></button>`).join('')}</div></div>`; }
   else if (tab === 'mats') body = `<div class="info"><h3>Materiales</h3><p>Tienes <b>${g.materials}</b>. ${has('aserradero') ? 'Precio reducido y entrega más rápida por el Aserradero.' : 'Un Aserradero reduce el precio a la mitad y acelera la entrega.'}</p>${g.delivery ? `<p>🚚 Entregando ${g.delivery.n} materiales…</p><div class="meter"><i id="matbar"></i></div>` : ''}<div class="btns">${[1, 2, 4].map(n => `<button data-mat="${n}">+${n * 50} 🪵<br><small>${fmt(n * matPrice())}</small></button>`).join('')}</div></div>`;
   else body = `<div class="info"><h3>Planos</h3><div class="plans">${ALL_KINDS.map(k => { const own = g.blueprints.includes(k); return `<button data-bp="${k}" class="${own ? 'alt' : ''}">${BASE[k].name}<br><small>${own ? 'Tuyo' : fmt(bpCost(k))}</small></button>`; }).join('')}</div></div>`;
   bottom.innerHTML = `<div class="tabs">${tabs}</div><div class="body"><canvas id="thumb" width="140" height="120"></canvas>${body}</div>`;

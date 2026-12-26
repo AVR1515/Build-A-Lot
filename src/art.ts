@@ -329,12 +329,18 @@ function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, them
       c.fillStyle = '#3f8a4a'; c.strokeStyle = '#1f4a2a'; c.lineWidth = 1;
       const rr = (px: number, py: number, w: number, h: number) => { c.beginPath(); c.roundRect(px, py, w, h, w / 2); c.fill(); c.stroke(); };
       rr(x - 4, y - 30, 8, 32); rr(x - 12, y - 20, 6, 14); rr(x - 12, y - 8 - 12, 6, 6); rr(x + 6, y - 24, 6, 14);
-      c.fillStyle = '#e8a0b0'; c.beginPath(); c.arc(x, y - 31, 2.4, 0, 7); c.fill();
+      c.fillStyle = 'rgba(0,30,0,.28)'; c.fillRect(x + 1, y - 28, 3, 28); c.fillRect(x + 9, y - 22, 2.4, 10);
+      c.fillStyle = 'rgba(190,255,170,.3)'; c.fillRect(x - 3, y - 28, 1.6, 28); c.fillRect(x - 11, y - 18, 1.2, 10);
+      c.strokeStyle = 'rgba(0,40,10,.35)'; c.lineWidth = 0.8; for (let rx = -1; rx <= 1; rx++) { c.beginPath(); c.moveTo(x + rx * 2, y - 29); c.lineTo(x + rx * 2, y); c.stroke(); }
+      c.fillStyle = '#f2e8c0'; for (let k = 0; k < 9; k++) c.fillRect(x - 3 + (k % 3) * 3, y - 26 + Math.floor(k / 3) * 8, 1, 1.6);
+      c.fillStyle = '#e8a0b0'; c.beginPath(); c.arc(x, y - 31, 2.4, 0, 7); c.fill(); c.fillStyle = '#f7d0d8'; c.beginPath(); c.arc(x - 0.8, y - 31.8, 1, 0, 7); c.fill();
     } else { c.fillStyle = '#a8844a'; c.beginPath(); c.ellipse(x, y - 3, 10, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#7a5a2a'; c.lineWidth = 1.2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x + i * 3, y - 2); c.lineTo(x + i * 4, y - 12); c.stroke(); } }
     return;
   }
   if (theme === 'costa' && k < 2) { // palmera
-    c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y + 1); c.quadraticCurveTo(x + 6, y - 18, x + 2, y - 34); c.stroke();
+    c.strokeStyle = '#6a4a22'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y + 1); c.quadraticCurveTo(x + 6, y - 18, x + 2, y - 34); c.stroke();
+    c.strokeStyle = '#a8844a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 0.6, y + 1); c.quadraticCurveTo(x + 5.4, y - 18, x + 1.4, y - 34); c.stroke();
+    c.strokeStyle = 'rgba(60,40,10,.45)'; c.lineWidth = 0.9; for (let k = 1; k < 8; k++) { const u = k / 8, px = x + 2 * 6 * u * (1 - u) * 2 + (2 - 0) * u * u * 0 + 0, py = y + 1 - 35 * u; c.beginPath(); c.moveTo(px - 3.2 + u * 1, py); c.lineTo(px + 3.2 + u * 1, py + 1); c.stroke(); }
     c.fillStyle = '#3f9a4a'; c.strokeStyle = '#1f5a2a'; c.lineWidth = 1;
     for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.55; c.beginPath(); c.moveTo(x + 2, y - 34); c.quadraticCurveTo(x + 2 + Math.cos(a) * 14, y - 34 + Math.sin(a) * 14 - 4, x + 2 + Math.cos(a) * 24, y - 34 + Math.sin(a) * 20 + 8); c.quadraticCurveTo(x + 2 + Math.cos(a) * 14, y - 34 + Math.sin(a) * 10 + 2, x + 2, y - 34); c.fill(); c.stroke(); }
     c.fillStyle = '#6a4a22'; c.beginPath(); c.arc(x + 1, y - 33, 2.2, 0, 7); c.fill(); c.beginPath(); c.arc(x + 4, y - 32, 2.2, 0, 7); c.fill();
@@ -345,7 +351,7 @@ function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, them
     for (let i = 0; i < 3; i++) { const yy = y - 6 - i * 11, ww = 15 - i * 3.5; poly(c, [[x - ww, yy], [x + ww, yy], [x, yy - 20]], i % 2 ? '#2f6a3a' : '#256030', 'rgba(0,0,0,.35)', 1); poly(c, [[x - ww, yy], [x, yy], [x, yy - 20]], 'rgba(150,230,120,.2)', ''); poly(c, [[x + ww * 0.15, yy], [x + ww, yy], [x, yy - 20]], 'rgba(0,20,10,.22)', ''); if (theme === 'nieve') poly(c, [[x - ww * 0.62, yy - 8], [x + ww * 0.62, yy - 8], [x, yy - 20]], '#f4f8ff', ''); }
   } else {
     c.fillStyle = '#5a3a1e'; c.fillRect(x - 2, y - 12, 4, 14);
-    if (theme === 'nieve') { c.strokeStyle = '#5a3a1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x - 9, y - 26); c.moveTo(x, y - 16); c.lineTo(x + 9, y - 28); c.moveTo(x, y - 20); c.lineTo(x, y - 34); c.stroke(); return; }
+    if (theme === 'nieve') { c.strokeStyle = '#5a3a1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x - 9, y - 26); c.moveTo(x, y - 16); c.lineTo(x + 9, y - 28); c.moveTo(x, y - 20); c.lineTo(x, y - 34); c.stroke(); c.fillStyle = '#fff'; for (const [bx, by] of [[x - 9, y - 26], [x + 9, y - 28], [x, y - 34], [x - 4, y - 21], [x + 5, y - 24]]) { c.beginPath(); c.ellipse(bx, by, 3, 1.6, 0, 0, 7); c.fill(); } return; }
     const col = theme === 'otono' ? (k === 3 ? ['#e0a02a', '#c47a1f'] : ['#d9822b', '#c4601f']) : k === 3 ? ['#5aa83e', '#3f8a30'] : ['#4f9a3a', '#3b7f2c'];
     const blob = (bx: number, by: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); };
     c.fillStyle = '#4a2f18'; c.fillRect(x + 0.5, y - 12, 2, 14);
