@@ -111,7 +111,7 @@ function yardFront(c: CanvasRenderingContext2D, kind: Kind, stars: number, v: nu
 }
 
 const SPR = new Map<string, { cv: HTMLCanvasElement; ox: number; oy: number }>();
-const SPR_S = 2;
+const SPR_S = 2.4, BSCALE = 0.8;
 /** Dibuja un edificio con la base centrada en (0,0). v = variante de color (0..3). */
 export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: number, t = 0, v = 0) {
   if (kind === 'parque') { drawPark(c, t, v); return; }
@@ -127,7 +127,7 @@ export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: num
     sp = { cv, ox: L, oy: Up }; SPR.set(key, sp);
   }
   const doorX = D.S.door * D.w;
-  c.save();
+  c.save(); c.scale(BSCALE, BSCALE);
   yardBack(c, kind, D.w, D.dx, D.dy, doorX);
   c.drawImage(sp.cv, -sp.ox, -sp.oy, sp.cv.width / SPR_S, sp.cv.height / SPR_S);
   renderAnim(c, kind, stars, t, v);
