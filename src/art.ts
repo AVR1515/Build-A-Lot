@@ -377,3 +377,22 @@ function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, them
     c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(x - 7, y - 28, 5, 0, 7); c.fill();
   }
 }
+
+/** Partículas ambientales sin estado (función del tiempo): nieve, hojas, aves, polvo. */
+export function drawAmbient(c: CanvasRenderingContext2D, t: number, theme: Theme) {
+  const span = EXT_W;
+  c.save();
+  if (theme === 'nieve') {
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    for (let i = 0; i < 90; i++) { const sp = 18 + (i * 37 % 25), x = ((i * 97.3 + Math.sin(t * 0.6 + i) * 18 + t * 6) % span) - MARGIN, y = (i * 53.7 + t * sp) % (WORLD_H + 20) - 10; c.beginPath(); c.arc(x, y, 1.4 + (i % 3) * 0.7, 0, 7); c.fill(); }
+  } else if (theme === 'otono') {
+    for (let i = 0; i < 40; i++) { const x = ((i * 131.7 + t * 14 + Math.sin(t + i) * 22) % span) - MARGIN, y = (i * 61.3 + t * (22 + i % 9)) % (WORLD_H + 20) - 10; c.save(); c.translate(x, y); c.rotate(t * 1.5 + i); c.fillStyle = ['#d9822b', '#c4601f', '#e0a02a'][i % 3]; c.beginPath(); c.ellipse(0, 0, 4, 2.2, 0, 0, 7); c.fill(); c.restore(); }
+  } else if (theme === 'desierto') {
+    c.fillStyle = 'rgba(230,200,140,.5)';
+    for (let i = 0; i < 30; i++) { const x = ((i * 113.1 + t * 40) % span) - MARGIN, y = 120 + (i * 71.9) % (WORLD_H - 140) + Math.sin(t * 2 + i) * 4; c.beginPath(); c.ellipse(x, y, 5 + i % 4, 1.2, 0, 0, 7); c.fill(); }
+  } else {
+    c.strokeStyle = theme === 'lago' || theme === 'costa' ? '#f4f4f4' : '#2a2a2a'; c.lineWidth = 1.8; c.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const x = ((i * 410 + t * (30 + i * 6)) % (span + 200)) - MARGIN - 100, y = 40 + (i * 57) % 160 + Math.sin(t * 0.7 + i) * 12, f = Math.sin(t * 7 + i * 2) * 4; c.beginPath(); c.moveTo(x - 7, y - f); c.quadraticCurveTo(x - 3, y - 4 - f * 0.3, x, y); c.quadraticCurveTo(x + 3, y - 4 - f * 0.3, x + 7, y - f); c.stroke(); }
+  }
+  c.restore();
+}

@@ -1,5 +1,5 @@
 // Construye tu Pueblo — juego de gestión inmobiliaria (original)
-import { Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
+import { drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
 import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, Level } from './levels';
 import { sfx, unlock, startMusic, setMusic, settings } from './audio';
 
@@ -127,6 +127,7 @@ const top = $('top'), bottom = $('bottom'), overlay = $('overlay'), screenEl = $
 type Tab = 'money' | 'workers' | 'mats' | 'plans';
 let tab: Tab = 'money';
 let selected: Lot | null = null;
+let sellArm = -1, sellTimer: number | undefined;
 let speed = 1;
 const floats: { x: number; y: number; txt: string; t: number }[] = [];
 let toastH: number | undefined;
@@ -300,6 +301,7 @@ function render(now: number) {
     if (l.coin > 0) { ctx.save(); ctx.translate(82, -20 + Math.sin(t * 4 + l.id) * 3); drawCoin(ctx, t); ctx.restore(); }
     ctx.restore();
   }
+  drawAmbient(ctx, t, lv.theme);
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t -= 1 / 60; f.y -= 0.7; if (f.t <= 0) { floats.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
@@ -350,14 +352,14 @@ function ui() {
   document.documentElement.style.setProperty('--toph', top.offsetHeight + 'px');
   const left = deadline() - g.elapsed, pct = g.casual ? 1 : Math.max(0, Math.min(1, left / lv.deadline));
   const gl = lv.goals.map(x => ({ t: goalText(x), ok: goalOk(x) }));
-  const tk = JSON.stringify([g.casual ? 0 : Math.floor(left), Math.round(g.earned), rentTotal(), gl.map(x => x.ok), speed, boosted()]);
+  const tk = JSON.stringify([g.casual ? 0 : Math.floor(left), Math.round(g.earned), rentTotal(), gl.map(x => x.ok), speed, boosted(), document.body.classList.contains('showgoals')]);
   if (tk !== topKey) {
     topKey = tk;
     top.innerHTML = `<button class="menu-btn" data-top="pause">☰</button><button class="menu-btn" data-top="speed">${speed === 1 ? '▶' : '▶▶'}</button><div class="clock"><span>${g.casual ? '∞ Casual' : '⏱ ' + fmtTime(left)}</span><div class="bar"><i style="width:${pct * 100}%;background:${pct < 0.2 ? '#e4452f' : '#6fd04a'}"></i></div></div>
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
-      <div class="goals"><small>${lv.name}</small> ${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}<span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
+      <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const key = JSON.stringify([sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
@@ -384,7 +386,7 @@ function lotBody(l: Lot): string {
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
-  return h + `<button class="bad" data-do="sell">Vender<br><small>${fmt(sellPrice(l))}</small></button></div></div>`;
+  return h + `<button class="bad" data-do="sell">${sellArm === l.id ? '¿Confirmar?' : 'Vender'}<br><small>${fmt(sellPrice(l))}</small></button></div></div>`;
 }
 function drawThumb() {
   const t = document.getElementById('thumb') as HTMLCanvasElement | null; if (!t) return;
@@ -408,6 +410,7 @@ function updateHint() {
 top.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return; unlock(); sfx('click');
   if (b.dataset.top === 'pause') { prevScreen = 'pause'; go('pause'); } else if (b.dataset.top === 'speed') { speed = speed === 1 ? 2 : 1; topKey = ''; }
+  else if (b.dataset.top === 'goals') { document.body.classList.toggle('showgoals'); topKey = ''; requestAnimationFrame(() => { ui(); layoutView(); }); }
 });
 bottom.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return; unlock();
@@ -420,7 +423,7 @@ bottom.addEventListener('click', e => {
   else if (d.do && selected) {
     const [a, k] = d.do.split(':');
     if (a === 'buy') act.buy(selected); else if (a === 'build') act.build(selected, k as Kind);
-    else if (a === 'upgrade') act.upgrade(selected); else if (a === 'sell') act.sell(selected); else if (a === 'repair') act.repair(selected);
+    else if (a === 'upgrade') act.upgrade(selected); else if (a === 'sell') { if (sellArm === selected.id) { sellArm = -1; act.sell(selected); } else { sellArm = selected.id; clearTimeout(sellTimer); sellTimer = window.setTimeout(() => { sellArm = -1; uiKey = ''; }, 3000); } } else if (a === 'repair') act.repair(selected);
   }
   uiKey = '';
 });
@@ -452,7 +455,7 @@ function tap(sx: number, sy: number) {
     g.money += l.coin; g.earned += l.coin; g.tut.coin++; progress.stats.coins++; progress.stats.earned += l.coin; checkAch(); floats.push({ x: l.cx + 82, y: l.by - 40, txt: '+' + fmt(l.coin), t: 1.2 }); l.coin = 0; uiKey = ''; sfx('coin'); return;
   }
   const hit = [...g.lots].sort((a, b) => b.by - a.by).find(l => Math.abs(p.x - l.cx) < 78 && p.y > l.by - 135 && p.y < l.by + 26);
-  selected = hit ?? null; uiKey = ''; if (hit) sfx('click');
+  selected = hit ?? null; sellArm = -1; uiKey = ''; if (hit) sfx('click');
 }
 
 function frame(now: number) {
