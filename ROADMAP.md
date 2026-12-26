@@ -160,3 +160,10 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Aserradero: materiales a mitad de precio y permiso más barato. Taller: obras más rápidas, trabajadores y reparaciones más baratos, **inspección** de casas (nuevo). Banco: bonus de renta.
 - ✅ Modo Carrera (metas) y Modo Casual; solares ahora siguen la curva de la carretera.
 - ⬜ Diferencias conocidas: precios/recursos exactos del original no se copian (balance propio).
+
+### Hallazgos de la wiki (leída con acceso aprobado)
+- ✅ Cuadrillas: las casas grandes ocupan varios trabajadores a la vez (escala propia: rancho 1, colonial 2, tudor 2, mansión 3, castillo 4).
+- ✅ Banco: paga interés sobre el dinero (2 % por ciclo, con tope) en vez de subir rentas.
+- ⬜ Atractivo (appeal): pintar/ajardinar (+5 c/u) y edificios recreativos suben renta y valor; talleres lo bajan.
+- ⬜ Edificios culturales por barrio (correos, biblioteca, museo, pista de hielo, cine, puerto) como metas.
+- ⬜ Demoler casas, permisos que exigen Aserradero, "Entrenamiento de eficiencia" del Taller.

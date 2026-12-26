@@ -11,9 +11,9 @@ function runBot([id, period]) {
     const g = A.g(), lv = A.lv();
     for (const l of g.lots) if (l.coin > 0) { g.money += l.coin; g.earned += l.coin; l.coin = 0; }
     for (const l of g.lots) if (l.issue && !l.job && A.free() > 0 && g.money >= A.repairCost(l)) A.act.repair(l);
-    if (A.free() === 0 && g.workers < 5 && g.money > A.hireCost(1) * 2.5) { g.money -= A.hireCost(1); g.workers++; }
+    if (A.free() < 1 && g.workers < 8 && g.money > A.hireCost(1) * 2.5) { g.money -= A.hireCost(1); g.workers++; }
     if (g.materials < 320 && g.money > A.matPrice() * 5) { g.money -= 2 * A.matPrice(); g.materials += 100; }
-    const buildOn = (l, k) => { if (!g.blueprints.includes(k)) { if (g.money > A.bpCost(k) + A.cost(k)) { g.money -= A.bpCost(k); g.blueprints.push(k); } else return false; } if (A.free() > 0 && g.money >= A.cost(k) && g.materials >= A.BASE[k].mat) { A.act.build(l, k); return true; } return false; };
+    const buildOn = (l, k) => { if (!g.blueprints.includes(k)) { if (g.money > A.bpCost(k) + A.cost(k)) { g.money -= A.bpCost(k); g.blueprints.push(k); } else return false; } if (A.free() < A.crew(k) && g.workers < 8 && g.money > A.cost(k) + A.hireCost(1) * 1.2) { g.money -= A.hireCost(1); g.workers++; } if (A.free() >= A.crew(k) && g.money >= A.cost(k) && g.materials >= A.BASE[k].mat) { A.act.build(l, k); return true; } return false; };
     const spot = () => g.lots.find(l => l.state === 'propio') || g.lots.find(l => l.state === 'venta');
     const prep = l => { if (l.state === 'venta' && g.money >= A.land()) A.act.buy(l); return l.state === 'propio'; };
     let reserved = null;

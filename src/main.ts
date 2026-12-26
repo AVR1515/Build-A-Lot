@@ -7,7 +7,7 @@ type LotState = 'venta' | 'propio' | 'obra' | 'edif';
 type IssueKind = 'electrico' | 'tuberia' | 'techo';
 interface Lot {
   id: number; cx: number; by: number; v: number; state: LotState; kind: Kind | null; stars: number; invested: number;
-  job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number }; coin: number;
+  job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number; w?: number }; coin: number;
   issue: null | { kind: IssueKind; cost: number }; insp?: boolean;
 }
 interface Game {
@@ -72,7 +72,10 @@ const land = () => P(4000);
 const cost = (k: Kind) => P(BASE[k].cost);
 const bpCost = (k: Kind) => P(BASE[k].bp);
 const has = (k: Kind) => g.lots.some(l => l.state === 'edif' && l.kind === k);
-const free = () => g.workers - g.lots.filter(l => l.job).length;
+/** Trabajadores que ocupa construir cada edificio (como en el original: las casas grandes necesitan cuadrillas). */
+const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor: 2, mansion: 3, castillo: 4, taller: 2, aserradero: 2, banco: 3, parque: 1, fuente: 1 };
+const crew = (k: Kind) => CREW[k] ?? 1;
+const free = () => g.workers - g.lots.reduce((a, l) => a + (l.job ? l.job.w ?? 1 : 0), 0);
 const matPrice = () => P(has('aserradero') ? 500 : 1000);
 const hireCost = (n: number) => Math.round([0, 3000, 5500, 8000][n] * lv.mult * (has('taller') ? 0.8 : 1) / 100) * 100;
 const buildTime = (t: number) => t * (has('taller') ? 0.6 : 1);
@@ -83,7 +86,7 @@ const upCost = (l: Lot) => {
 };
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
 const parks = () => Math.min(3, g.lots.filter(l => l.state === 'edif' && (l.kind === 'parque' || l.kind === 'fuente')).length);
-const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.05 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
+const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.05 * (1 + 0.15 * l.stars) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const sellPrice = (l: Lot) => Math.round(l.invested * (1 + 0.1 * l.stars));
 const repairCost = (l: Lot) => Math.round(l.issue!.cost * (has('taller') ? 0.75 : 1) / 100) * 100;
@@ -260,7 +263,7 @@ function renderScreen() {
     <li>⭐ <b>Mejora</b> las casas hasta 4 estrellas: pagan más renta (la 4.ª requiere permiso).</li>
     <li>🪙 Toca las <b>monedas</b> junto a cada casa para cobrar la renta.</li>
     <li>🔧 Si una casa tiene un problema, no paga renta hasta que la repares.</li>
-    <li>🏭 El <b>Taller</b> acelera obras, el <b>Aserradero</b> abarata materiales y el <b>Banco</b> sube las rentas.</li>
+    <li>🏭 El <b>Taller</b> acelera obras, el <b>Aserradero</b> abarata materiales y el <b>Banco</b> te paga intereses por tu dinero.</li>
     <li>🎯 Cumple todas las <b>metas</b> de arriba antes de que se acabe el reloj. Cuanto más rápido, más estrellas.</li>
     <li>🖐️ Arrastra para mover el mapa; pellizca o usa la rueda para acercar.</li></ul><button class="alt" data-m="menu">← Volver</button></div>`;
   else if (screen === 'options') h = `<div class="card"><h2>Opciones</h2>
@@ -316,7 +319,7 @@ function tick(dt: number) {
     }
   }
   rentT += dt; taxT += dt; g.issueT -= dt; g.eventT = (g.eventT ?? 100) - dt;
-  if (rentT >= RENT_EVERY) { rentT = 0; for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
+  if (rentT >= RENT_EVERY) { rentT = 0; if (has('banco') && g.money > 0) { const i = Math.min(g.money * 0.02, P(5000)); g.money += i; g.earned += i; } for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
   if (taxT >= TAX_EVERY) { taxT = 0; g.money -= Math.round(150 * lv.mult) * g.lots.filter(l => l.state !== 'venta').length; }
   if (g.issueT <= 0) {
     g.issueT = 45 + Math.random() * 40;
@@ -401,15 +404,15 @@ function spend(m: number, mat = 0) {
   if (g.materials < mat) { say('Faltan materiales'); return false; }
   g.money -= m; g.materials -= mat; return true;
 }
-const noWorker = () => say('Todos los trabajadores están ocupados');
+const noWorker = (n = 1) => say(n > 1 ? `Necesitas ${n} trabajadores libres (tienes ${Math.max(0, free())}). Contrata más.` : 'Todos los trabajadores están ocupados');
 const act = {
   buy(l: Lot) { if (spend(land())) { l.state = 'propio'; l.invested = land(); g.tut.buy++; sfx('buy'); } },
   build(l: Lot, k: Kind) {
     if (!g.blueprints.includes(k)) return say('No tienes ese plano');
-    if (free() <= 0) return noWorker();
+    if (free() < crew(k)) return noWorker(crew(k));
     if (!spend(cost(k), BASE[k].mat)) return;
     const tm = buildTime(BASE[k].time);
-    l.kind = k; l.stars = 0; l.invested += cost(k); l.state = 'obra'; l.job = { type: 'build', t: tm, total: tm }; g.tut.build++; sfx('build');
+    l.kind = k; l.stars = 0; l.invested += cost(k); l.state = 'obra'; l.job = { type: 'build', t: tm, total: tm, w: crew(k) }; g.tut.build++; sfx('build');
   },
   upgrade(l: Lot) {
     if (free() <= 0) return noWorker();
@@ -467,13 +470,13 @@ function ui() {
 function lotBody(l: Lot): string {
   const close = `<button class="x" data-close="1">✕</button>`;
   if (l.state === 'venta') return `<div class="info">${close}<h3>Solar en venta</h3><p>Compra este solar para construir en él.</p><div class="btns"><button data-do="buy">Comprar ${fmt(land())}</button></div></div>`;
-  if (l.state === 'propio') return `<div class="info">${close}<h3>Solar vacío</h3><p>Elige qué construir (usa un trabajador libre y materiales):</p><div class="plans">${g.blueprints.map(k => `<button data-do="build:${k}">${BASE[k].name}<br><small>${fmt(cost(k))} · ${BASE[k].mat}🪵</small></button>`).join('')}</div></div>`;
+  if (l.state === 'propio') return `<div class="info">${close}<h3>Solar vacío</h3><p>Elige qué construir (las casas grandes necesitan varios trabajadores libres 👷 y materiales):</p><div class="plans">${g.blueprints.map(k => `<button data-do="build:${k}">${BASE[k].name}<br><small>${fmt(cost(k))} · ${BASE[k].mat}🪵 · 👷${crew(k)}</small></button>`).join('')}</div></div>`;
   if (l.state === 'obra') return `<div class="info">${close}<h3>${l.job?.type === 'upgrade' ? 'Mejorando' : l.job?.type === 'repair' ? 'Reparando' : 'Construyendo'} ${BASE[l.kind!].name}…</h3><div class="pb"><i id="pbar"></i></div></div>`;
   const k = BASE[l.kind!], house = isHouse(l.kind!);
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
-  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Sube 4% la renta de todas las casas (hasta 3 entre parques y fuentes).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
+  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Sube 4% la renta de todas las casas (hasta 3 entre parques y fuentes).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Paga 2% de interés sobre tu dinero en cada ciclo de renta.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house && !l.issue && !l.insp && has('taller')) h += `<button class="alt" data-do="inspect">🔍 Inspeccionar<br><small>${fmt(P(1500))}</small></button>`;
@@ -582,5 +585,5 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => { /* sin SW */ });
 (window as any).__game = {
   analyzeAudio: analyze,
-  api: { g: () => g, lv: () => lv, act, free, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress },
+  api: { g: () => g, lv: () => lv, act, free, crew, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress },
   sim: (sec: number) => { screen = 'game'; for (let i = 0; i < sec * 10 && g.status === 'play'; i++) tick(0.1); }, get: () => g, view, start: (i: number, c = false) => startLevel(i, c), go, select: (i: number | null) => { selected = i === null ? null : g.lots[i]; uiKey = ''; }, setTab: (t: Tab) => { tab = t; selected = null; uiKey = ''; }, screen: () => screen };
