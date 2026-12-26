@@ -183,6 +183,7 @@ const top = $('top'), bottom = $('bottom'), overlay = $('overlay'), screenEl = $
 type Tab = 'money' | 'workers' | 'mats' | 'plans';
 let tab: Tab = 'money';
 let selected: Lot | null = null;
+let panelCollapsed = window.innerHeight < 520; // en pantallas bajas el panel arranca plegado para ver más mapa
 let sellArm = -1, sellTimer: number | undefined, demoArm = -1, demoTimer: number | undefined;
 let speed = 1;
 const floats: { x: number; y: number; txt: string; t: number }[] = [];
@@ -533,8 +534,10 @@ function ui() {
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
       <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl"><b>Metas:</b> ${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">💰 ${fmt(rentTotal())}/ciclo${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([demoArm, !!g.trained, buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const short = window.innerHeight < 520, wantCollapsed = short && panelCollapsed && !selected;
+  const key = JSON.stringify([wantCollapsed, demoArm, !!g.trained, buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
+  if (bottom.classList.contains('collapsed') !== wantCollapsed) { bottom.classList.toggle('collapsed', wantCollapsed); requestAnimationFrame(() => layoutView()); }
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
   if (selected) body = lotBody(selected);
@@ -615,7 +618,7 @@ function tutState(): { msg: string; pos: Pos | null; skip: boolean } {
   const none = { msg: '', pos: null, skip: false };
   if (g.casual || g.mode || g.tut.done || g.levelId > 2 || screen !== 'game') return none;
   const T = g.tut, sel = selected, id = g.levelId;
-  const dom = (s: string): Pos | null => { const e = bottom.querySelector(s) as HTMLElement | null; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left - 26, y: r.top + r.height / 2, side: true }; };
+  const dom = (s: string): Pos | null => { const e = bottom.querySelector(s) as HTMLElement | null; if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width) return null; return { x: r.left - 26, y: r.top + r.height / 2, side: true }; };
   const tabA = (t: string): Pos | null => { const e = bottom.querySelector(`[data-tab="${t}"]`) as HTMLElement | null; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 30 }; };
   const lotT = (l: Lot | undefined, dx = 0, dy = -118): Pos | null => (l ? { x: view.ox + (l.cx + dx) * view.s, y: view.oy + (l.by + dy) * view.s } : null);
   const buildFlow = (): Pos | null => sel?.state === 'venta' ? dom('[data-do="buy"]') : sel?.state === 'propio' ? dom('[data-do^="build:"]') : g.lots.some(l => l.state === 'propio') ? lotT(g.lots.find(l => l.state === 'propio'), 0, -40) : lotT(g.lots.find(l => l.state === 'venta'), 0, -90);
@@ -681,7 +684,7 @@ bottom.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.ed) { unlock(); sfx('click'); editorAct(b.dataset.ed); return; } unlock();
   const d = b.dataset;
-  if (d.tab) { tab = d.tab as Tab; selected = null; sfx('click'); const T = g.tut; if (tab === 'money') T.tabM = 1; else if (tab === 'workers') T.tabW = 1; else if (tab === 'mats') T.tabP = 1; }
+  if (d.tab) { const same = tab === d.tab && !selected; panelCollapsed = window.innerHeight < 520 && same ? !panelCollapsed : false; tab = d.tab as Tab; selected = null; sfx('click'); const T = g.tut; if (tab === 'money') T.tabM = 1; else if (tab === 'workers') T.tabW = 1; else if (tab === 'mats') T.tabP = 1; }
   else if (d.close) { selected = null; sfx('click'); }
   else if (d.hire) { const n = +d.hire; if (g.workers + n > 8) say('Máximo 8 trabajadores'); else if (spend(hireCost(n))) { g.workers += n; sfx('buy'); } }
   else if (d.mat) { const n = +d.mat; if (g.delivery) say('Ya hay un pedido en camino'); else if (spend(n * matPrice())) { const tt = has('aserradero') ? 4 : 8; g.delivery = { n: n * 50, t: tt + n, total: tt + n }; g.tut.mats = (g.tut.mats ?? 0) + 1; sfx('buy'); } }
