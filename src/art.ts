@@ -1,4 +1,5 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
+import { renderBuilding, renderAnim, dims as bdims } from './houses';
 export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
@@ -80,7 +81,7 @@ function drawTexture(c: CanvasRenderingContext2D, tex: Tex, x: number, y: number
   c.fillStyle = 'rgba(0,0,0,0)'; void base; c.restore();
 }
 
-function lawn(): string { return THEME === 'nieve' ? '#e8f0f2' : THEME === 'otono' ? '#9a9a48' : THEME === 'desierto' ? '#d6bb7c' : THEME === 'costa' ? '#8fbf5a' : '#6fae44'; }
+function lawn(): string { return THEME === 'nieve' ? '#e8f0f2' : THEME === 'otono' ? '#9a9a48' : THEME === 'desierto' ? '#d6bb7c' : THEME === 'costa' ? '#8fbf5a' : '#78bb48'; }
 function snowCap(c: CanvasRenderingContext2D, x0: number, x1: number, yR: number, yE: number, sk: number) {
   // franja de nieve a lo largo de la cumbrera (x0..x1), de yR (cumbrera) hacia yE (alero)
   const R = rng(sk); c.beginPath(); c.moveTo(x0, yR - 1); c.lineTo(x1, yR - 1);
@@ -109,107 +110,29 @@ function yardFront(c: CanvasRenderingContext2D, kind: Kind, stars: number, v: nu
   if (kind === 'taller') { c.fillStyle = '#2f5fa8'; c.fillRect(-w / 2 - 18, 6, 9, 13); c.strokeStyle = '#0006'; c.strokeRect(-w / 2 - 18, 6, 9, 13); c.fillStyle = '#222'; c.beginPath(); c.arc(w / 2 + 6, 18, 6, 0, 7); c.fill(); c.fillStyle = '#777'; c.beginPath(); c.arc(w / 2 + 6, 18, 2.4, 0, 7); c.fill(); }
 }
 
+const SPR = new Map<string, { cv: HTMLCanvasElement; ox: number; oy: number }>();
+const SPR_S = 2;
 /** Dibuja un edificio con la base centrada en (0,0). v = variante de color (0..3). */
 export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: number, t = 0, v = 0) {
   if (kind === 'parque') { drawPark(c, t, v); return; }
   if (kind === 'fuente') { drawFountain(c, t, v); return; }
-  const S0 = STYLE[kind], pal = PAL[kind]?.[v % 4];
-  const S: Style = pal ? { ...S0, wall: pal[0], roof: pal[1], trim: pal[2] } : S0;
-  const sc = 1 + stars * 0.05, w = S.w * sc, fh = 36 * sc, H = S.floors * fh;
-  const dx = w * 0.36, dy = -w * 0.15, o = 6, rh = S.rh * sc, yT = -H;
-  const house = isHouse(kind), seed = v * 977 + kind.length * 131;
-  const doorX = kind === 'taller' || kind === 'aserradero' ? w / 2 - 28 : -6;
+  const night = NIGHT > 0.45 ? 1 : 0, key = `${kind}|${stars}|${v}|${THEME}|${night}`;
+  let sp = SPR.get(key);
+  const D = bdims(kind, stars);
+  if (!sp) {
+    const L = D.w * 0.5 + 70, R = D.w * 0.5 + D.dx + 70, Up = D.H + D.rh + 190, Dn = 40;
+    const cv = document.createElement('canvas'); cv.width = Math.ceil((L + R) * SPR_S); cv.height = Math.ceil((Up + Dn) * SPR_S);
+    const cc = cv.getContext('2d')!; cc.scale(SPR_S, SPR_S); cc.translate(L, Up);
+    renderBuilding(cc, kind, { theme: THEME, night, stars, v });
+    sp = { cv, ox: L, oy: Up }; SPR.set(key, sp);
+  }
+  const doorX = D.S.door * D.w;
   c.save();
-  yardBack(c, kind, w, dx, dy, doorX);
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(dx * 0.55, dy * 0.4 + 4, w * 0.7, 11, 0, 0, 7); c.fill();
-  c.fillStyle = '#8d8d92'; c.fillRect(-w / 2 - 2, -5, w + 4, 6);
-  poly(c, [[w / 2 + 2, -5], [w / 2 + dx + 2, dy - 5], [w / 2 + dx + 2, dy + 1], [w / 2 + 2, 1]], '#6f6f75', '');
-  if (kind === 'castillo') { drawCastle(c, S, stars, t, w, H, fh, dx, dy, seed); yardFront(c, kind, stars, v, w, 0); c.restore(); return; }
-  if (S.tower || (stars >= 4 && house)) drawTower(c, -w / 2 - 6, H + 22, S, stars >= 4, seed);
-  // pared lateral
-  c.save(); c.transform(1, dy / dx, 0, 1, w / 2, 0);
-  c.fillStyle = vgrad(c, -H, 0, shade(S.wall, -38), shade(S.wall, -66)); c.fillRect(0, -H, dx, H);
-  texture(c, S.tex, 0, -H, dx, H, seed + 5, S.wall);
-  c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1.2; c.strokeRect(0, -H, dx, H);
-  if (kind !== 'taller') for (let f = 0; f < S.floors; f++) for (let i = 0; i < Math.max(1, Math.round(dx / 34)); i++) win(c, 9 + i * 30, -H + f * fh + fh * 0.22, 14, fh * 0.46, shade(S.trim, -45), false, (seed + f + i) % 5 === 0);
-  c.restore();
-  // pared frontal
-  c.fillStyle = vgrad(c, -H, 0, shade(S.wall, 16), shade(S.wall, -16)); c.fillRect(-w / 2, -H, w, H);
-  texture(c, S.tex, -w / 2, -H, w, H, seed, S.wall);
-  c.fillStyle = hgrad(c, -w / 2, w / 2, 'rgba(255,255,255,.16)', 'rgba(0,0,0,.14)'); c.fillRect(-w / 2, -H, w, H);
-  c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1.4; c.strokeRect(-w / 2, -H, w, H);
-  c.fillStyle = shade(S.trim, -10); c.fillRect(-w / 2 - 1, -H - 1, w + 2, 3); // cornisa
-  if (S.floors > 1) { c.fillStyle = shade(S.wall, -30); c.fillRect(-w / 2, -H + fh - 1, w, 2); }
-  if (S.beams) { c.strokeStyle = S.trim; c.lineWidth = 3; for (let f = 0; f < S.floors; f++) { const y = -H + f * fh; c.beginPath(); c.moveTo(-w / 2, y); c.lineTo(w / 2, y); c.stroke(); for (let x = -w / 2; x <= w / 2; x += w / 4) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w / 8, y + fh); c.moveTo(x, y + fh); c.lineTo(x + w / 8, y); c.stroke(); } } }
-  // ventanas y puerta
-  if (kind === 'taller') {
-    for (let i = 0; i < 2; i++) { const x = -w / 2 + 12 + i * 52; c.fillStyle = '#e3e7ec'; c.fillRect(x, -fh * 0.78, 44, fh * 0.78); c.strokeStyle = '#8b919a'; c.lineWidth = 1; for (let y = -fh * 0.78; y < 0; y += 5) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 44, y); c.stroke(); } c.strokeRect(x, -fh * 0.78, 44, fh * 0.78); }
-    c.fillStyle = '#f2c230'; for (let x = -w / 2; x < w / 2; x += 14) c.fillRect(x, -4, 7, 4);
-    win(c, w / 2 - 30, -fh * 0.7, 14, 12, S.trim, false, true);
-  } else if (kind === 'aserradero') {
-    c.fillStyle = S.door; c.fillRect(-26, -fh * 0.8, 52, fh * 0.8); c.strokeStyle = '#a8362c'; c.lineWidth = 2; c.strokeRect(-26, -fh * 0.8, 52, fh * 0.8);
-    c.beginPath(); c.moveTo(-26, -fh * 0.8); c.lineTo(26, 0); c.moveTo(26, -fh * 0.8); c.lineTo(-26, 0); c.stroke();
-    win(c, -w / 2 + 14, -fh * 0.7, 12, 12, S.trim, false, false); win(c, w / 2 - 28, -fh * 0.7, 12, 12, S.trim, false, true);
-    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#c89a5a' : '#b4844a'; c.beginPath(); c.ellipse(w / 2 + 12 + (i % 3) * 11, -6 - Math.floor(i / 3) * 10 + dy * 0.5, 6, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#6a4a22'; c.stroke(); c.fillStyle = '#e8c88a'; c.beginPath(); c.arc(w / 2 + 12 + (i % 3) * 11, -6 - Math.floor(i / 3) * 10 + dy * 0.5, 2.4, 0, 7); c.fill(); }
-  } else {
-    const n = Math.max(2, Math.round(w / 30));
-    for (let f = 0; f < S.floors; f++) for (let i = 0; i < n; i++) {
-      const x = -w / 2 + (i + 0.5) * (w / n) - 6;
-      if (f === S.floors - 1 && Math.abs(x - doorX) < 16 && kind !== 'banco') continue;
-      win(c, x, -H + f * fh + fh * 0.2, 12, fh * 0.5, S.trim, stars >= 1 && house, (seed + f * 3 + i * 7) % 6 === 0);
-    }
-    c.fillStyle = S.trim; c.fillRect(doorX - 12, -fh * 0.84 - 2, 24, fh * 0.84 + 2);
-    c.fillStyle = vgrad(c, -fh, 0, shade(S.door, 18), S.door); c.fillRect(doorX - 9, -fh * 0.84, 18, fh * 0.84);
-    c.strokeStyle = 'rgba(0,0,0,.3)'; c.strokeRect(doorX - 6, -fh * 0.78, 12, fh * 0.34); c.strokeRect(doorX - 6, -fh * 0.40, 12, fh * 0.34);
-    c.fillStyle = '#e8c04a'; c.beginPath(); c.arc(doorX + 5, -fh * 0.4, 1.6, 0, 7); c.fill();
-    c.fillStyle = '#b8b8bc'; c.fillRect(doorX - 14, -2, 28, 3); c.fillStyle = '#9a9aa0'; c.fillRect(doorX - 16, 0, 32, 2);
-  }
-  if (S.columns || (stars >= 3 && house)) {
-    poly(c, [[-26, -fh * 0.98], [26, -fh * 0.98], [0, -fh * 1.28]], S.trim);
-    for (const x of [-22, 22]) { c.fillStyle = vgrad(c, -fh, 0, S.trim, shade(S.trim, -35)); c.fillRect(x - 2.5, -fh * 0.98, 5, fh * 0.98); c.strokeStyle = 'rgba(0,0,0,.35)'; c.strokeRect(x - 2.5, -fh * 0.98, 5, fh * 0.98); }
-  }
-  // gablete lateral
-  poly(c, [[w / 2, yT], [w / 2 + dx, yT + dy], [w / 2 + dx / 2, yT + dy / 2 - rh]], shade(S.wall, -52));
-  // tejado frontal con tejas
-  const x0 = -w / 2 - o, x1 = w / 2 + o, eY = yT + 5, rX = dx / 2, rY = dy / 2 - rh - 5;
-  poly(c, [[x0, eY], [x1, eY], [x1 + rX, eY + rY], [x0 + rX, eY + rY]], vgrad(c, eY + rY, eY, shade(S.roof, 30), shade(S.roof, -24)));
-  const rows = Math.max(4, Math.round(rh / 5));
-  for (let k = 0; k < rows; k++) {
-    const u = k / rows, u2 = (k + 1) / rows, ya = eY + rY * u, yb = eY + rY * u2, xa = x0 + rX * u;
-    c.strokeStyle = 'rgba(0,0,0,.24)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(xa, ya); c.lineTo(xa + (x1 - x0), ya); c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.13)'; c.beginPath(); for (let x = xa + (k % 2) * 4; x < xa + (x1 - x0); x += 8) { c.moveTo(x, ya); c.lineTo(x + rX * (u2 - u), yb); } c.stroke();
-  }
-  c.fillStyle = shade(S.roof, -50); c.fillRect(x0, eY - 1, x1 - x0, 2.4);       // canalón
-  c.strokeStyle = shade(S.roof, 40); c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + rX, eY + rY); c.lineTo(x1 + rX, eY + rY); c.stroke(); // cumbrera
-  poly(c, [[w / 2 + o, yT + 5], [w / 2 + o + dx / 2, yT + dy / 2 - rh], [w / 2 + dx + o, yT + dy + 5]], shade(S.roof, -48), 'rgba(0,0,0,.4)');
-  if (THEME === 'nieve') snowCap(c, x0 + rX, x1 + rX, eY + rY, eY, seed);
-  if (house && stars >= 2) { const dxm = -w * 0.22, dym = yT - rh * 0.35; poly(c, [[dxm - 9, dym + 8], [dxm + 9, dym + 8], [dxm + 9, dym - 4], [dxm - 9, dym - 4]], S.wall); poly(c, [[dxm - 12, dym - 3], [dxm + 12, dym - 3], [dxm, dym - 15]], shade(S.roof, -10)); c.fillStyle = '#9fd0ea'; c.fillRect(dxm - 5, dym - 2, 10, 8); }
-  if (stars >= 3 || kind === 'tudor' || kind === 'rancho' || kind === 'aserradero') {
-    const cx = w * 0.28, top = yT - rh - 9; poly(c, [[cx - 6, yT - rh * 0.1], [cx + 6, yT - rh * 0.1], [cx + 6, top], [cx - 6, top]], '#9a4a3a');
-    texture(c, 'brick', cx - 6, top, 12, yT - rh * 0.1 - top, 3, '#9a4a3a'); c.fillStyle = '#4a2a22'; c.fillRect(cx - 7, top - 2, 14, 3);
-    if (kind === 'aserradero' || kind === 'rancho') { c.fillStyle = 'rgba(210,210,215,.55)'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(cx + Math.sin(t * 1.5 + i) * 4 + i * 2, top - 8 - i * 9 - ((t * 8) % 9), 4 + i * 1.6, 0, 7); c.fill(); } }
-  }
-  if (kind === 'aserradero') {
-    c.save(); c.translate(0, yT + 15); c.rotate(t * 2.5); c.fillStyle = '#c9ced6'; c.strokeStyle = '#555a62'; c.lineWidth = 1;
-    c.beginPath(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 8 : 12, an = k * Math.PI / 8; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#555a62'; c.beginPath(); c.arc(0, 0, 2.6, 0, 7); c.fill(); c.restore();
-    c.fillStyle = '#d8b878'; for (let k = 0; k < 4; k++) c.fillRect(-w / 2 - 22, -3 - k * 4, 20, 3.4);
-  }
-  if (kind === 'banco') {
-    c.fillStyle = '#c9c9ce'; for (let k = 0; k < 3; k++) { c.fillRect(-34 - k * 4, -k * 3 - 3, 68 + k * 8, 3.4); }
-    for (const fx of [-w / 2 + 6, w / 2 - 6]) { c.fillStyle = '#6a5a4a'; c.fillRect(fx - 1, yT - 20, 2, 26); c.fillStyle = '#2f6fb5'; c.beginPath(); c.moveTo(fx + 1, yT - 20); c.lineTo(fx + 15, yT - 16 + Math.sin(t * 3 + fx) * 2); c.lineTo(fx + 1, yT - 10); c.fill(); }
-    c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, yT + 20, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 20); c.lineTo(0, yT + 15); c.moveTo(0, yT + 20); c.lineTo(4, yT + 22); c.stroke();
-    poly(c, [[-w / 2 + 14, yT - 4], [w / 2 - 14, yT - 4], [w / 2 - 14, yT - 26], [-w / 2 + 14, yT - 26]], '#2c4a2a', '#e8c04a', 1.8);
-    c.font = 'bold 18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#0a2a0a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 9); c.fillText('$$$', 0, yT - 9);
-  }
-  if (kind === 'taller') {
-    for (const vx of [-w / 2 + 22, -w / 2 + 52]) { c.fillStyle = '#8b919a'; c.fillRect(vx, yT - rh + 2, 12, 9); c.fillStyle = '#5b616a'; c.fillRect(vx - 2, yT - rh, 16, 3); }
-    c.strokeStyle = '#e8c23a'; c.lineWidth = 2; c.strokeRect(w / 2 - 34, yT + 22, 20, 12);
-    c.strokeStyle = '#555'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(w / 2 - 28, yT + 32); c.lineTo(w / 2 - 20, yT + 24); c.stroke(); c.beginPath(); c.arc(w / 2 - 19, yT + 23, 2.4, 0, 7); c.stroke();
-  }
-  if (kind === 'taller') { c.font = 'bold 9px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('TALLER', 0, yT + 16); }
-  if (house && stars >= 4) { c.fillStyle = '#e8c04a'; c.fillRect(-1, yT - rh - 30, 2, 18); poly(c, [[1, yT - rh - 30], [15, yT - rh - 26 + Math.sin(t * 3) * 1.8], [1, yT - rh - 21]], '#e4452f'); }
-  yardFront(c, kind, stars, v, w, doorX);
+  yardBack(c, kind, D.w, D.dx, D.dy, doorX);
+  c.drawImage(sp.cv, -sp.ox, -sp.oy, sp.cv.width / SPR_S, sp.cv.height / SPR_S);
+  renderAnim(c, kind, stars, t, v);
+  if (THEME === 'nieve' && D.S.roof === 'gable') snowCap(c, -D.w / 2 - 6 + D.dx / 2, D.w / 2 + 6 + D.dx / 2, D.yT + 5 + D.dy / 2 - D.rh - 5, D.yT + 5, v * 977 + kind.length);
+  yardFront(c, kind, stars, v, D.w, doorX);
   c.restore();
 }
 function drawTower(c: CanvasRenderingContext2D, x: number, th: number, S: Style, gold: boolean, seed: number) {
