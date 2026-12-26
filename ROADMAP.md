@@ -153,3 +153,10 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 2. Si tienes capturas o videos del original, úsalos solo como **referencia de mecánicas**; mis fuentes no pudieron abrirse por completo y me ayudarían a afinar la tabla de edificios y metas.
 3. Plataforma objetivo: ¿escritorio, móvil o ambos?
 4. Idioma principal (ES/EN) y nombre final del juego.
+
+
+## Contraste con las reglas del juego original (búsqueda web)
+- ✅ Planos, materiales, trabajadores, 4 mejoras (la 4.ª con permiso), alquiler periódico (cada 15 s), reparaciones, venta.
+- ✅ Aserradero: materiales a mitad de precio y permiso más barato. Taller: obras más rápidas, trabajadores y reparaciones más baratos, **inspección** de casas (nuevo). Banco: bonus de renta.
+- ✅ Modo Carrera (metas) y Modo Casual; solares ahora siguen la curva de la carretera.
+- ⬜ Diferencias conocidas: precios/recursos exactos del original no se copian (balance propio).

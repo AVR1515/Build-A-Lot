@@ -8,7 +8,7 @@ type IssueKind = 'electrico' | 'tuberia' | 'techo';
 interface Lot {
   id: number; cx: number; by: number; v: number; state: LotState; kind: Kind | null; stars: number; invested: number;
   job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number }; coin: number;
-  issue: null | { kind: IssueKind; cost: number };
+  issue: null | { kind: IssueKind; cost: number }; insp?: boolean;
 }
 interface Game {
   custom?: EditorData;
@@ -21,7 +21,7 @@ interface Stats { coins: number; built: number; upgrades: number; repairs: numbe
 interface Progress { best: number; unlocked: number; stars: number[]; music: boolean; sfx: boolean; vol: number; calm: boolean; stats: Stats; ach: string[] }
 
 const SAVE_KEY = 'construye-tu-pueblo-game-v4', PROG_KEY = 'construye-tu-pueblo-progress-v1';
-const RENT_EVERY = 12, TAX_EVERY = 60;
+const RENT_EVERY = 15, TAX_EVERY = 60;
 const BASE: Record<Kind, { name: string; cost: number; mat: number; time: number; bp: number }> = {
   cabana:     { name: 'Cabaña',      cost: 8000,  mat: 30,  time: 8,  bp: 0 },
   rancho:     { name: 'Casa Rancho', cost: 14000, mat: 50,  time: 10, bp: 0 },
@@ -83,7 +83,7 @@ const upCost = (l: Lot) => {
 };
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
 const parks = () => Math.min(3, g.lots.filter(l => l.state === 'edif' && (l.kind === 'parque' || l.kind === 'fuente')).length);
-const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.04 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
+const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.05 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const sellPrice = (l: Lot) => Math.round(l.invested * (1 + 0.1 * l.stars));
 const repairCost = (l: Lot) => Math.round(l.issue!.cost * (has('taller') ? 0.75 : 1) / 100) * 100;
@@ -311,7 +311,7 @@ function tick(dt: number) {
     l.job.t -= dt; l.job.age = (l.job.age ?? 0) + dt;
     if (l.job.t <= 0) {
       const S = progress.stats;
-      if (l.job.type === 'upgrade') { l.stars++; g.tut.upgrade++; S.upgrades++; } else if (l.job.type === 'repair') { l.issue = null; S.repairs++; } else { S.built++; if (l.kind === 'castillo') S.castles++; }
+      if (l.job.type === 'upgrade') { l.stars++; l.insp = false; g.tut.upgrade++; S.upgrades++; } else if (l.job.type === 'repair') { l.issue = null; S.repairs++; } else { S.built++; if (l.kind === 'castillo') S.castles++; }
       l.job = null; l.state = 'edif'; sfx(l.stars > 0 ? 'star' : 'done'); checkAch();
     }
   }
@@ -320,7 +320,7 @@ function tick(dt: number) {
   if (taxT >= TAX_EVERY) { taxT = 0; g.money -= Math.round(150 * lv.mult) * g.lots.filter(l => l.state !== 'venta').length; }
   if (g.issueT <= 0) {
     g.issueT = 45 + Math.random() * 40;
-    const c = g.lots.filter(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.issue);
+    const c = g.lots.filter(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.issue && !l.insp);
     if (c.length > 1) { const l = c[Math.floor(Math.random() * c.length)], k = (['electrico', 'tuberia', 'techo'] as IssueKind[])[Math.floor(Math.random() * 3)]; l.issue = { kind: k, cost: P(ISSUES[k].base) }; l.coin = 0; say(`¡${ISSUES[k].text} en una casa!`); }
   }
   if (g.eventT <= 0) {
@@ -421,10 +421,15 @@ const act = {
     if (!spend(repairCost(l))) return;
     const tm = buildTime(5); l.state = 'obra'; l.job = { type: 'repair', t: tm, total: tm }; sfx('build');
   },
+  inspect(l: Lot) {
+    if (!has('taller')) return say('Necesitas un Taller para inspeccionar');
+    if (!spend(P(1500))) return;
+    l.insp = true; sfx('done'); say('Casa inspeccionada: no sufrirá averías hasta que la mejores o vendas', false);
+  },
   sell(l: Lot) {
     progress.stats.sold++; checkAch();
     const p = sellPrice(l); g.money += p; floats.push({ x: l.cx, y: l.by - 80, txt: '+' + fmt(p), t: 1.6 }); sfx('coin');
-    Object.assign(l, { state: 'venta', kind: null, stars: 0, invested: 0, job: null, coin: 0, issue: null }); selected = null;
+    Object.assign(l, { state: 'venta', kind: null, stars: 0, invested: 0, job: null, coin: 0, issue: null, insp: false }); selected = null;
   },
 };
 
@@ -471,6 +476,8 @@ function lotBody(l: Lot): string {
   else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Sube 4% la renta de todas las casas (hasta 3 entre parques y fuentes).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
+  if (house && !l.issue && !l.insp && has('taller')) h += `<button class="alt" data-do="inspect">🔍 Inspeccionar<br><small>${fmt(P(1500))}</small></button>`;
+  if (house && l.insp) h += `<span class="badge">✅ Inspeccionada</span>`;
   if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
   return h + `<button class="bad" data-do="sell">${sellArm === l.id ? '¿Confirmar?' : 'Vender'}<br><small>${fmt(sellPrice(l))}</small></button></div></div>`;
 }
@@ -510,6 +517,7 @@ bottom.addEventListener('click', e => {
   else if (d.do && selected) {
     const [a, k] = d.do.split(':');
     if (a === 'buy') act.buy(selected); else if (a === 'build') act.build(selected, k as Kind);
+    else if (a === 'inspect') act.inspect(selected);
     else if (a === 'upgrade') act.upgrade(selected); else if (a === 'sell') { if (sellArm === selected.id) { sellArm = -1; act.sell(selected); } else { sellArm = selected.id; clearTimeout(sellTimer); sellTimer = window.setTimeout(() => { sellArm = -1; uiKey = ''; }, 3000); } } else if (a === 'repair') act.repair(selected);
   }
   uiKey = '';

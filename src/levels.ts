@@ -1,5 +1,5 @@
 // Campaña original: 4 barrios × 4 niveles, generados con una curva de dificultad.
-import { Kind, Theme, ROW_Y, isHouse } from './art';
+import { Kind, Theme, ROW_Y, isHouse, lotY } from './art';
 
 export type Goal =
   | { t: 'stars'; n: number; stars: number }
@@ -44,7 +44,7 @@ export function makeLevel(id: number): Level {
   const total = cols * 3, spacing = cols === 4 ? 250 : 200, x0 = cols === 4 ? 135 : 110;
   for (let i = 0; i < total; i++) {
     const row = Math.floor(i / cols), col = i % cols, r = R();
-    const base = { cx: x0 + col * spacing + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4) };
+    const base = { cx: x0 + col * spacing + (row % 2) * 16, by: lotY(row, x0 + col * spacing + (row % 2) * 16), v: Math.floor(R() * 4) };
     if (r < 0.38) lots.push({ ...base, state: 'edif', kind: bHouses[Math.floor(R() * Math.min(bHouses.length, 2 + hood))], stars: Math.floor(R() * 3) });
     else if (r < 0.62) lots.push({ ...base, state: 'propio' });
     else lots.push({ ...base, state: 'venta' });
@@ -76,7 +76,7 @@ export function makeChallenge(n: number): Level {
 /** Modo Creativo: sin metas ni tiempo, dinero casi ilimitado, para diseñar tu pueblo. */
 export function makeCreative(theme: Theme): Level {
   const R = rng(5), lots: Level['lots'] = [];
-  for (let i = 0; i < 15; i++) { const row = Math.floor(i / 5), col = i % 5; lots.push({ cx: 110 + col * 200 + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4), state: 'propio' }); }
+  for (let i = 0; i < 15; i++) { const row = Math.floor(i / 5), col = i % 5; lots.push({ cx: 110 + col * 200 + (row % 2) * 16, by: lotY(row, 110 + col * 200 + (row % 2) * 16), v: Math.floor(R() * 4), state: 'propio' }); }
   return { id: -1, hood: 0, hoodName: 'Creativo', name: 'Modo Creativo', theme, mult: 1, cols: 5, deadline: 0, money: 9_999_999, materials: 99999, workers: 8, blueprints: [...ALL_KINDS], goals: [], lots };
 }
 
@@ -92,7 +92,7 @@ export const defaultEditor = (): EditorData => ({
 export function editorLevel(d: EditorData): Level {
   const R = rng(9), lots: Level['lots'] = d.lots.slice(0, 15).map((s, i) => {
     const row = Math.floor(i / 5), col = i % 5;
-    return { cx: 110 + col * 200 + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4), state: s.state, kind: s.kind, stars: s.stars };
+    return { cx: 110 + col * 200 + (row % 2) * 16, by: lotY(row, 110 + col * 200 + (row % 2) * 16), v: Math.floor(R() * 4), state: s.state, kind: s.kind, stars: s.stars };
   });
   const goals: Goal[] = [{ t: 'stars', n: d.nStars, stars: d.stars }, { t: 'rent', n: d.rent }];
   if (d.noEmpty) goals.push({ t: 'noEmpty' });

@@ -259,6 +259,8 @@ export function drawCoin(c: CanvasRenderingContext2D, t: number) {
 
 // ---- fondo del paisaje (se pinta una vez por nivel) ----
 export const ROW_Y = [190, 400, 610];
+/** Base de un solar: sigue la curva de la carretera para no invadirla. */
+export const lotY = (row: number, x: number) => Math.round(roadY(row, x) - 60 + (Math.round(x / 200) % 2) * 3);
 export const roadY = (row: number, x: number) => ROW_Y[row] + 48 + Math.sin(x / 150 + row * 1.7) * 14;
 
 const GROUND: Record<Theme, { base: string; spots: string[]; road: string }> = {
