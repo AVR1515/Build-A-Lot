@@ -55,7 +55,14 @@
   .hood.verano{background:#4f9a3a}.hood.lago{background:#2f86c0}.hood.otono{background:#b8651f}.hood.nieve{background:#6f8aa8}
   .hood small{display:block;opacity:.9;margin-bottom:6px}.lvls{display:flex;gap:8px}.lvls button{flex:1;min-height:52px}
   .bigstars{font-size:46px;color:#f7c928;text-shadow:0 2px 0 #7a5a08;letter-spacing:6px}
-  #hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,70px) + 8px);max-width:min(92vw,560px);background:#fffbe6f2;border:3px solid #c0391d;border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;display:none;pointer-events:none;z-index:3;text-align:center;box-shadow:0 4px 12px #0006}
+  #hint{position:fixed;right:8px;top:calc(var(--toph,70px) + 6px);max-width:min(94vw,470px);display:none;align-items:flex-start;gap:8px;z-index:3;pointer-events:none;flex-wrap:wrap;justify-content:flex-end}
+  #hint .bub,.mayorcard .bub{background:#fff;border:2px solid #6c7f99;border-radius:14px;padding:8px 12px;font-weight:600;font-size:14px;line-height:1.3;box-shadow:0 4px 12px #0006;position:relative;text-align:left;color:#1c2a44;flex:1;min-width:160px}
+  #hint .bub:after{content:"";position:absolute;right:-9px;top:18px;border:8px solid transparent;border-left-color:#fff;border-right:0}
+  #hint .bub button{pointer-events:auto;margin-top:6px;padding:3px 10px;font-size:12px;min-height:0}
+  #hint .av{width:62px;height:62px;filter:drop-shadow(0 3px 5px #0008)}#hint small{width:100%;text-align:right;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+  .mayorcard{max-width:600px!important}.ribbon{background:linear-gradient(#2f5fa8,#234a85);color:#fff;font-weight:800;letter-spacing:1px;padding:8px 14px;border-radius:6px;border-top:3px solid #c0392b;border-bottom:3px solid #c0392b;text-shadow:0 2px 2px #0006}
+  .mrow{display:flex;gap:12px;align-items:flex-start;text-align:left}.mrow .bub.big{font-size:15px;flex:1}.mrow .bub ul{margin:6px 0 0;padding-left:20px}.mrow .av.big{width:92px;height:92px;flex:none}
+  .meter{height:16px;border-radius:8px;background:#0003;border:2px solid #0006;overflow:hidden;margin:2px 0 4px;max-width:340px}.meter i{display:block;height:100%;width:0;background:linear-gradient(#ffe27a,#e8a817)}
   .menu-btn{min-height:34px!important;min-width:38px!important;padding:2px 8px!important;font-size:15px}
   .ach{list-style:none;padding:0!important;margin:0}.ach li{padding:6px 8px;border-radius:8px;margin-bottom:4px;background:#0001;opacity:.65}.ach li.on{opacity:1;background:#fff8}
   .gbtn{display:none}

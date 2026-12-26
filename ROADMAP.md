@@ -167,3 +167,10 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Atractivo (appeal): pintar/ajardinar (+5 c/u), parque/fuente/pista (+10) y edificios culturales (+5) a los vecinos suben renta y valor; el taller resta 5. Cara sonriente/triste sobre cada casa y meta de atractivo.
 - ✅ Edificios culturales (correos, biblioteca, museo, cine, pista de hielo) como metas de nivel. ⬜ Puerto deportivo y tienda de surf.
 - ⬜ Demoler casas, permisos que exigen Aserradero, "Entrenamiento de eficiencia" del Taller.
+
+### Hallazgos del video del tutorial
+- ✅ Mensaje del alcalde al empezar cada nivel (retrato, globo y metas), globos del tutorial con el alcalde y botón «Saltar tutorial».
+- ✅ Capataz que avisa cuando no hay trabajadores libres suficientes.
+- ✅ Medidor «Cobrando renta…» (renta actual / potencial) y entrega de materiales con barra de progreso (más rápida con Aserradero).
+- ⬜ Venta con cartel «Se vende» que tarda en completarse (hoy es inmediata).
+- ⬜ Flechas amarillas del tutorial señalando botones; panel de construcción con selector de 6 casas y sus estadísticas.

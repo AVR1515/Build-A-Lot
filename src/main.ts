@@ -11,6 +11,7 @@ interface Lot {
   issue: null | { kind: IssueKind; cost: number }; insp?: boolean; paint?: boolean; garden?: boolean;
 }
 interface Game {
+  delivery?: { n: number; t: number; total: number };
   custom?: EditorData;
   mode?: 'challenge' | 'creative' | 'custom' | 'editor'; round?: number; theme?: Theme;
   levelId: number; casual: boolean; money: number; earned: number; materials: number; workers: number; blueprints: Kind[];
@@ -165,6 +166,18 @@ let sellArm = -1, sellTimer: number | undefined;
 let speed = 1;
 const floats: { x: number; y: number; txt: string; t: number }[] = [];
 let toastH: number | undefined;
+// ---------- personajes: alcalde y capataz (originales) ----------
+const MAYORS = [['Lucía Herrera', '#5a3a22'], ['Mateo Rivas', '#222'], ['Carmen Ortega', '#b5651d'], ['Andrés Salgado', '#6a6a72'], ['Elena Duarte', '#2a1a12'], ['Pablo Montes', '#8a5a2a'], ['Sofía Valdés', '#c9a227']];
+function avatarSVG(kind: 'mayor' | 'foreman', i = 0): string {
+  const hair = MAYORS[i % MAYORS.length][1], skin = ['#f2c9a0', '#e8b88a', '#d9a577'][i % 3];
+  const hat = kind === 'foreman' ? '<path d="M14 36c0-14 8-20 18-20s18 6 18 20z" fill="#f5c518" stroke="#a07a00" stroke-width="1.5"/><rect x="10" y="35" width="44" height="5" rx="2.5" fill="#e0a800" stroke="#a07a00" stroke-width="1.2"/>' : `<path d="M15 34c0-14 7-19 17-19s17 5 17 19c-4-8-10-10-17-10s-13 2-17 10z" fill="${hair}"/>`;
+  const stache = kind === 'foreman' ? '<path d="M22 47c4-3 7-1 10 0 3-1 6-3 10 0-3 5-7 4-10 2-3 2-7 3-10-2z" fill="#4a3322"/>' : '<path d="M25 49q7 6 14 0" stroke="#a0463a" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%"><defs><clipPath id="cp${kind}${i}"><circle cx="32" cy="32" r="28"/></clipPath></defs><circle cx="32" cy="32" r="30" fill="#e8b83a"/><circle cx="32" cy="32" r="28" fill="${kind === 'foreman' ? '#8fc4e8' : '#9fd0ee'}"/><g clip-path="url(#cp${kind}${i})"><path d="M6 66c2-14 12-18 26-18s24 4 26 18z" fill="${kind === 'foreman' ? '#e8761f' : '#2f4a7a'}"/>${kind === 'mayor' ? '<path d="M28 48l4 8 4-8z" fill="#fff"/><path d="M31 49h2l1 6-2 3-2-3z" fill="#c0392b"/>' : '<rect x="20" y="52" width="24" height="4" fill="#f5c518" opacity=".8"/>'}<ellipse cx="32" cy="38" rx="13" ry="15" fill="${skin}"/>${hat}<circle cx="26.5" cy="38" r="1.7" fill="#222"/><circle cx="37.5" cy="38" r="1.7" fill="#222"/><path d="M22 33q4-3 8 0M34 33q4-3 8 0" stroke="${kind === 'foreman' ? '#4a3322' : hair}" stroke-width="1.6" fill="none"/>${stache}</g><circle cx="32" cy="32" r="29" fill="none" stroke="#b8860b" stroke-width="2"/></svg>`;
+}
+let npcTemp: { who: 'mayor' | 'foreman'; text: string; until: number } | null = null, npcKey = '';
+let introOpen = false;
+const mayorIdx = () => (g.levelId >= 0 && !g.mode ? Math.floor(g.levelId / LEVELS_PER_HOOD) : 0);
+function npcSay(who: 'mayor' | 'foreman', text: string, ms = 4200) { npcTemp = { who, text, until: performance.now() + ms }; }
 function say(msg: string, bad = true) {
   const t = $('toast'); t.textContent = msg; t.style.display = 'block'; if (bad) sfx('error');
   clearTimeout(toastH); toastH = window.setTimeout(() => (t.style.display = 'none'), 2200);
@@ -200,7 +213,7 @@ const toWorld = (sx: number, sy: number) => ({ x: (sx - view.ox) / view.s, y: (s
 
 // ---------- flujo de pantallas ----------
 function begin() { selected = null; tab = 'money'; speed = 1; paintLevelBg(); go('game'); layoutView(true); uiKey = ''; startMusic(); }
-function startLevel(id: number, casual: boolean) { g = newGame(id, casual); begin(); }
+function startLevel(id: number, casual: boolean) { g = newGame(id, casual); begin(); if (!casual && !navigator.webdriver) showIntro(); }
 function startChallenge(n: number) { g = newGame(1000 + n, false, makeChallenge(n), { mode: 'challenge', round: n }); begin(); }
 function startCreative(theme: Theme) { g = newGame(-1, true, makeCreative(theme), { mode: 'creative', theme }); begin(); }
 // ---------- editor de niveles ----------
@@ -334,6 +347,7 @@ function tick(dt: number) {
       l.job = null; l.state = 'edif'; sfx(l.stars > 0 ? 'star' : 'done'); checkAch();
     }
   }
+  if (g.delivery) { g.delivery.t -= dt; if (g.delivery.t <= 0) { g.materials += g.delivery.n; say(`Llegaron ${g.delivery.n} materiales`, false); g.delivery = undefined; sfx('done'); } }
   rentT += dt; taxT += dt; g.issueT -= dt; g.eventT = (g.eventT ?? 100) - dt;
   if (rentT >= RENT_EVERY) { rentT = 0; if (has('banco') && g.money > 0) { const i = Math.min(g.money * 0.02, P(5000)); g.money += i; g.earned += i; } for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
   if (taxT >= TAX_EVERY) { taxT = 0; g.money -= Math.round(150 * lv.mult) * g.lots.filter(l => l.state !== 'venta').length; }
@@ -375,6 +389,7 @@ function finish(win: boolean) {
 }
 overlay.addEventListener('click', e => {
   const x = (e.target as HTMLElement).dataset.x; if (!x) return; unlock(); sfx('click');
+  if (x === 'intro') { overlay.style.display = 'none'; introOpen = false; return; }
   if (x === 'nextRound') startChallenge((g.round ?? 0) + 1); else if (x === 'retryChallenge') startChallenge(0);
   else if (x === 'next') startLevel(g.levelId + 1, g.casual); else if (x === 'retry') startLevel(g.levelId, g.casual); else { overlay.style.display = 'none'; go('menu'); }
 });
@@ -420,7 +435,7 @@ function spend(m: number, mat = 0) {
   if (g.materials < mat) { say('Faltan materiales'); return false; }
   g.money -= m; g.materials -= mat; return true;
 }
-const noWorker = (n = 1) => say(n > 1 ? `Necesitas ${n} trabajadores libres (tienes ${Math.max(0, free())}). Contrata más.` : 'Todos los trabajadores están ocupados');
+const noWorker = (n = 1) => { sfx('error'); npcSay('foreman', n > 1 ? `Necesitas ${n} trabajadores libres (tienes ${Math.max(0, free())}). Contrata más.` : 'Todos los trabajadores están ocupados'); };
 const act = {
   buy(l: Lot) { if (spend(land())) { l.state = 'propio'; l.invested = land(); g.tut.buy++; sfx('buy'); } },
   build(l: Lot, k: Kind) {
@@ -471,14 +486,14 @@ function ui() {
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
       <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const key = JSON.stringify([!!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
   if (selected) body = lotBody(selected);
-  else if (tab === 'money') body = `<div class="info"><h3>Dinero y Metas</h3><p>Dinero: <b>${fmt(g.money)}</b> · Renta por ciclo: <b>${fmt(rentTotal())}</b></p><p>${gl.map(x => `${x.ok ? '✅' : '⬜'} ${x.t}`).join('<br>')}</p><p class="hint">Toca las monedas junto a cada casa para cobrar la renta.</p></div>`;
+  else if (tab === 'money') body = `<div class="info"><h3>Dinero y Metas</h3><p>Dinero: <b>${fmt(g.money)}</b></p><p>💰 Cobrando renta…</p><div class="meter"><i id="rentbar"></i></div><p><small>Renta actual: <b>${fmt(rentTotal())}</b> · Potencial: <b>${fmt(g.lots.reduce((a, l) => a + (l.state === 'edif' && l.kind && isHouse(l.kind) ? Math.round(rentOf({ ...l, issue: null })) : 0), 0))}</b></small></p><p>${gl.map(x => `${x.ok ? '✅' : '⬜'} ${x.t}`).join('<br>')}</p><p class="hint">Toca las monedas junto a cada casa para cobrar la renta.</p></div>`;
   else if (tab === 'workers') body = `<div class="info"><h3>Trabajadores</h3><p>Construyen, mejoran y reparan. Tienes ${g.workers} (${free()} libres). ${has('taller') ? 'Descuento por tener Taller.' : 'Un Taller abarata y acelera todo.'}</p><div class="btns">${[1, 2, 3].map(n => `<button data-hire="${n}">+${n} 👷<br><small>${fmt(hireCost(n))}</small></button>`).join('')}</div></div>`;
-  else if (tab === 'mats') body = `<div class="info"><h3>Materiales</h3><p>Tienes <b>${g.materials}</b>. ${has('aserradero') ? 'Precio reducido por el Aserradero.' : 'Un Aserradero reduce el precio a la mitad.'}</p><div class="btns">${[1, 2, 4].map(n => `<button data-mat="${n}">+${n * 50} 🪵<br><small>${fmt(n * matPrice())}</small></button>`).join('')}</div></div>`;
+  else if (tab === 'mats') body = `<div class="info"><h3>Materiales</h3><p>Tienes <b>${g.materials}</b>. ${has('aserradero') ? 'Precio reducido y entrega más rápida por el Aserradero.' : 'Un Aserradero reduce el precio a la mitad y acelera la entrega.'}</p>${g.delivery ? `<p>🚚 Entregando ${g.delivery.n} materiales…</p><div class="meter"><i id="matbar"></i></div>` : ''}<div class="btns">${[1, 2, 4].map(n => `<button data-mat="${n}">+${n * 50} 🪵<br><small>${fmt(n * matPrice())}</small></button>`).join('')}</div></div>`;
   else body = `<div class="info"><h3>Planos</h3><div class="plans">${ALL_KINDS.map(k => { const own = g.blueprints.includes(k); return `<button data-bp="${k}" class="${own ? 'alt' : ''}">${BASE[k].name}<br><small>${own ? 'Tuyo' : fmt(bpCost(k))}</small></button>`; }).join('')}</div></div>`;
   bottom.innerHTML = `<div class="tabs">${tabs}</div><div class="body"><canvas id="thumb" width="140" height="120"></canvas>${body}</div>`;
   drawThumb();
@@ -520,7 +535,20 @@ function updateHint() {
     if (T.upgrade && !tutT) tutT = g.elapsed;
     if (!msg && T.upgrade) T.done = true;
   }
-  hintEl.style.display = msg ? 'block' : 'none'; hintEl.textContent = msg;
+  const now = performance.now(); if (npcTemp && now > npcTemp.until) npcTemp = null;
+  const cur = npcTemp ?? (msg ? { who: 'mayor' as const, text: msg } : null);
+  const key = cur ? cur.who + cur.text + mayorIdx() : '';
+  if (key !== npcKey) {
+    npcKey = key; hintEl.style.display = cur ? 'flex' : 'none';
+    if (cur) hintEl.innerHTML = `<div class="bub">${cur.text}${cur.who === 'mayor' && g.levelId === 0 && !npcTemp ? '<br><button data-skiptut="1">Saltar tutorial</button>' : ''}</div><div class="av">${avatarSVG(cur.who, mayorIdx())}</div><small>${cur.who === 'mayor' ? MAYORS[mayorIdx()][0] : 'Capataz'}</small>`;
+  }
+}
+hintEl.addEventListener('click', e => { if ((e.target as HTMLElement).dataset.skiptut) { g.tut.done = true; sfx('click'); npcKey = ''; } });
+const INTRO: string[] = ['¡Bienvenido a Valle Verde! Aquí empieza tu carrera inmobiliaria.', '¡Qué vista tan bonita! El Lago Sereno necesita casas nuevas.', 'Las hojas del Bosque Otoño caen, pero los precios suben.', 'En la Cumbre Nevada se paga bien por un hogar abrigado.', 'La Mesa Dorada es dura, pero tiene mucho futuro.', 'Bahía Sol: ¡el mar atrae a los compradores!', 'Ciudad Jardín es la joya del condado. Demuéstranos tu talento.'];
+function showIntro() {
+  const hi = Math.floor(g.levelId / LEVELS_PER_HOOD), mm = MAYORS[hi], secs = Math.round(lv.deadline / 60);
+  introOpen = true; overlay.style.display = 'flex';
+  overlay.innerHTML = `<div class="card mayorcard"><div class="ribbon">MENSAJE DEL ALCALDE</div><div class="mrow"><div class="bub big">${INTRO[hi]} Soy ${mm[0]}, su alcalde${hi % 2 === 0 ? 'sa' : ''}. Cumple estas metas en ${secs} minutos:<ul>${lv.goals.map(x => `<li>${goalText(x)}</li>`).join('')}</ul></div><div class="av big">${avatarSVG('mayor', hi)}</div></div><button data-x="intro">Continuar</button></div>`;
 }
 top.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return; unlock(); sfx('click');
@@ -534,7 +562,7 @@ bottom.addEventListener('click', e => {
   if (d.tab) { tab = d.tab as Tab; selected = null; sfx('click'); }
   else if (d.close) { selected = null; sfx('click'); }
   else if (d.hire) { const n = +d.hire; if (g.workers + n > 8) say('Máximo 8 trabajadores'); else if (spend(hireCost(n))) { g.workers += n; sfx('buy'); } }
-  else if (d.mat) { const n = +d.mat; if (spend(n * matPrice())) { g.materials += n * 50; sfx('buy'); } }
+  else if (d.mat) { const n = +d.mat; if (g.delivery) say('Ya hay un pedido en camino'); else if (spend(n * matPrice())) { const tt = has('aserradero') ? 4 : 8; g.delivery = { n: n * 50, t: tt + n, total: tt + n }; sfx('buy'); } }
   else if (d.bp) { const k = d.bp as Kind; if (!g.blueprints.includes(k) && spend(bpCost(k))) { g.blueprints.push(k); sfx('buy'); } }
   else if (d.do && selected) {
     const [a, k] = d.do.split(':');
@@ -592,7 +620,9 @@ addEventListener('keydown', e => {
 
 function frame(now: number) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
-  tick(dt * speed); render(now); ui();
+  if (!introOpen) tick(dt * speed); render(now); ui();
+  const rb = document.getElementById('rentbar'); if (rb) rb.style.width = (100 * rentT / RENT_EVERY) + '%';
+  const mb = document.getElementById('matbar'); if (mb && g.delivery) mb.style.width = (100 * (1 - g.delivery.t / g.delivery.total)) + '%';
   const pb = document.getElementById('pbar'); if (pb && selected?.job) pb.style.width = (100 * (1 - selected.job.t / selected.job.total)) + '%';
   if (screen === 'game' && g.status === 'play' && (saveT += dt) > 5) { saveT = 0; localStorage.setItem(SAVE_KEY, JSON.stringify(g)); }
   requestAnimationFrame(frame);
@@ -605,5 +635,6 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => { /* sin SW */ });
 (window as any).__game = {
   analyzeAudio: analyze,
+  showIntro,
   api: { appealOf, totalAppeal, g: () => g, lv: () => lv, act, free, crew, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress },
   sim: (sec: number) => { screen = 'game'; for (let i = 0; i < sec * 10 && g.status === 'play'; i++) tick(0.1); }, get: () => g, view, start: (i: number, c = false) => startLevel(i, c), go, select: (i: number | null) => { selected = i === null ? null : g.lots[i]; uiKey = ''; }, setTab: (t: Tab) => { tab = t; selected = null; uiKey = ''; }, screen: () => screen };
