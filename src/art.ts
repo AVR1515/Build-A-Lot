@@ -324,14 +324,18 @@ function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, them
   }
   if (k < 2) {
     c.fillStyle = '#5a3a1e'; c.fillRect(x - 2, y - 8, 4, 10);
-    for (let i = 0; i < 3; i++) { const yy = y - 6 - i * 11, ww = 15 - i * 3.5; poly(c, [[x - ww, yy], [x + ww, yy], [x, yy - 20]], i % 2 ? '#2f6a3a' : '#256030', 'rgba(0,0,0,.35)', 1); if (theme === 'nieve') poly(c, [[x - ww * 0.62, yy - 8], [x + ww * 0.62, yy - 8], [x, yy - 20]], '#f4f8ff', ''); }
+    for (let i = 0; i < 3; i++) { const yy = y - 6 - i * 11, ww = 15 - i * 3.5; poly(c, [[x - ww, yy], [x + ww, yy], [x, yy - 20]], i % 2 ? '#2f6a3a' : '#256030', 'rgba(0,0,0,.35)', 1); poly(c, [[x - ww, yy], [x, yy], [x, yy - 20]], 'rgba(150,230,120,.2)', ''); poly(c, [[x + ww * 0.15, yy], [x + ww, yy], [x, yy - 20]], 'rgba(0,20,10,.22)', ''); if (theme === 'nieve') poly(c, [[x - ww * 0.62, yy - 8], [x + ww * 0.62, yy - 8], [x, yy - 20]], '#f4f8ff', ''); }
   } else {
     c.fillStyle = '#5a3a1e'; c.fillRect(x - 2, y - 12, 4, 14);
     if (theme === 'nieve') { c.strokeStyle = '#5a3a1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x - 9, y - 26); c.moveTo(x, y - 16); c.lineTo(x + 9, y - 28); c.moveTo(x, y - 20); c.lineTo(x, y - 34); c.stroke(); return; }
     const col = k === 2 || theme === 'otono' ? (theme === 'otono' && k === 3 ? ['#e0a02a', '#c47a1f'] : ['#d9822b', '#c4601f']) : ['#4f9a3a', '#3b7f2c'];
-    c.fillStyle = col[1]; c.beginPath(); c.arc(x + 2, y - 20, 14, 0, 7); c.fill();
-    c.fillStyle = col[0]; c.beginPath(); c.arc(x - 3, y - 24, 12, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(x - 7, y - 28, 5, 0, 7); c.fill();
+    const blob = (bx: number, by: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); };
+    c.fillStyle = '#4a2f18'; c.fillRect(x + 0.5, y - 12, 2, 14);
+    blob(x + 8, y - 17, 9, shade(col[1], -22)); blob(x - 8, y - 18, 9, shade(col[1], -14)); blob(x + 1, y - 15, 11, shade(col[1], -26));
+    blob(x + 2, y - 21, 13, col[1]); blob(x - 4, y - 25, 11, col[0]); blob(x + 7, y - 24, 8, col[0]);
+    blob(x - 7, y - 29, 6, shade(col[0], 26)); blob(x - 2, y - 32, 4, shade(col[0], 34));
+    const R = rng(Math.floor(x * 7 + y)); c.fillStyle = shade(col[1], -34); for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(x - 12 + R() * 26, y - 14 - R() * 10, 1.4, 0, 7); c.fill(); }
+    c.fillStyle = shade(col[0], 40); for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(x - 10 + R() * 18, y - 32 + R() * 10, 1.2, 0, 7); c.fill(); }
   }
 }
 
