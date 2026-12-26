@@ -64,7 +64,7 @@ export function makeLevel(id: number): Level {
 
   return {
     id, hood, hoodName: H.name, name: `${H.name} · Nivel ${j + 1}`, theme: H.theme, mult: H.mult,
-    cols, deadline: id < 5 ? 720 + 18 * id : 640 - 4 * (id - 5) + (j === 0 ? 120 : 0), money: round(30000 * H.mult * (j === 0 && id >= 5 ? 1.5 : 1), 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
+    cols, deadline: id < 5 ? 780 + 18 * id : 640 - 4 * (id - 5) + (j === 0 ? 120 : 0), money: round(30000 * H.mult * (j === 0 && id >= 5 ? 1.5 : 1), 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
     blueprints: owned, goals, lots,
   };
 }

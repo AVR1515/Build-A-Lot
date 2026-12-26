@@ -79,7 +79,7 @@ const cost = (k: Kind) => P(BASE[k].cost);
 const bpCost = (k: Kind) => P(BASE[k].bp);
 const has = (k: Kind) => g.lots.some(l => l.state === 'edif' && l.kind === k);
 /** Trabajadores que ocupa construir cada edificio (como en el original: las casas grandes necesitan cuadrillas). */
-const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor: 2, mansion: 3, castillo: 4, taller: 2, aserradero: 2, banco: 3, parque: 1, fuente: 1, correos: 2, biblioteca: 2, museo: 3, cine: 3, pista: 2 };
+const CREW: Record<string, number> = { cabana: 1, rancho: 1, colonial: 2, tudor: 2, mansion: 3, castillo: 4, taller: 2, aserradero: 2, banco: 2, parque: 1, fuente: 1, correos: 2, biblioteca: 2, museo: 3, cine: 3, pista: 2 };
 const crew = (k: Kind) => CREW[k] ?? 1;
 const free = () => g.workers - g.lots.reduce((a, l) => a + (l.job ? l.job.w ?? 1 : 0), 0);
 const matPrice = () => P(has('aserradero') ? 500 : 1000);
