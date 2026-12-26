@@ -1,5 +1,5 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco';
+export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -16,6 +16,7 @@ export const STYLE: Record<Kind, Style> = {
   colonial:   { floors: 2, w: 108, wall: '#f4f1e6', roof: '#2d2f36', trim: '#ffffff', door: '#26407a', rh: 30, tex: 'siding', columns: true },
   tudor:      { floors: 2, w: 118, wall: '#eadfc2', roof: '#4a3a33', trim: '#5a3a24', door: '#3a2414', rh: 36, tex: 'stucco', beams: true },
   mansion:    { floors: 3, w: 128, wall: '#d9c58f', roof: '#2f5fa8', trim: '#fff6dc', door: '#5a1e2a', rh: 34, tex: 'stone', columns: true, tower: true },
+  parque:     { floors: 1, w: 120, wall: '#6fae44', roof: '#3f8a34', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
   castillo:   { floors: 2, w: 140, wall: '#b7bac4', roof: '#2f5fa8', trim: '#e6e8ee', door: '#4a3320', rh: 0, tex: 'stone', tower: true },
   taller:     { floors: 1, w: 150, wall: '#b9bec6', roof: '#2f6fb5', trim: '#e9edf2', door: '#555a62', rh: 12, tex: 'metal' },
   aserradero: { floors: 1, w: 120, wall: '#a8362c', roof: '#6b5a4a', trim: '#f2e8d8', door: '#e8dcc4', rh: 28, tex: 'wood' },
@@ -98,6 +99,7 @@ function yardFront(c: CanvasRenderingContext2D, kind: Kind, stars: number, v: nu
 
 /** Dibuja un edificio con la base centrada en (0,0). v = variante de color (0..3). */
 export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: number, t = 0, v = 0) {
+  if (kind === 'parque') { drawPark(c, t, v); return; }
   const S0 = STYLE[kind], pal = PAL[kind]?.[v % 4];
   const S: Style = pal ? { ...S0, wall: pal[0], roof: pal[1], trim: pal[2] } : S0;
   const sc = 1 + stars * 0.05, w = S.w * sc, fh = 36 * sc, H = S.floors * fh;
@@ -240,7 +242,7 @@ function drawCastle(c: CanvasRenderingContext2D, S: Style, stars: number, t: num
 }
 
 /** Obra en curso: se revela según el progreso, con andamios y obreros. */
-export function drawSite(c: CanvasRenderingContext2D, kind: Kind, stars: number, prog: number, isUpgrade: boolean, t: number, v = 0) {
+export function drawSite(c: CanvasRenderingContext2D, kind: Kind, stars: number, prog: number, isUpgrade: boolean, t: number, v = 0, walk = 1) {
   const S = STYLE[kind], w = S.w * (1 + stars * 0.05) + 30, h = S.floors * 36 + S.rh + 60;
   c.save();
   if (!isUpgrade) {
@@ -255,7 +257,9 @@ export function drawSite(c: CanvasRenderingContext2D, kind: Kind, stars: number,
   // material
   c.fillStyle = '#b5532e'; for (let i = 0; i < 6; i++) c.fillRect(w / 2 + 6 + (i % 3) * 8, -3 - Math.floor(i / 3) * 5, 7, 4);
   c.fillStyle = '#c89a5a'; c.fillRect(-w / 2 - 22, -4, 18, 4); c.fillRect(-w / 2 - 20, -8, 18, 4);
-  drawWorker(c, -w / 4, -2, t, 0, true); drawWorker(c, w / 5, -2, t, 1.7, true);
+  const L = (a: number, b: number) => a + (b - a) * walk;
+  const ends: [number, number, number][] = [[-w / 4, -2, 0], [w / 5, -2, 1.7]];
+  ends.forEach(([ex, ey, ph], i) => { const sx = (i ? 30 : -30) + (i ? w * 0.4 : -w * 0.4), sy = 54; drawWorker(c, L(sx, ex), L(sy, ey), t, ph, walk >= 1, ex < sx ? -1 : 1); });
   c.restore();
 }
 /** Obrero pequeño. work = martillando; si no, camina. */
@@ -411,5 +415,34 @@ export function drawAmbient(c: CanvasRenderingContext2D, t: number, theme: Theme
     c.strokeStyle = theme === 'lago' || theme === 'costa' ? '#f4f4f4' : '#2a2a2a'; c.lineWidth = 1.8; c.lineCap = 'round';
     for (let i = 0; i < 4; i++) { const x = ((i * 410 + t * (30 + i * 6)) % (span + 200)) - MARGIN - 100, y = 40 + (i * 57) % 160 + Math.sin(t * 0.7 + i) * 12, f = Math.sin(t * 7 + i * 2) * 4; c.beginPath(); c.moveTo(x - 7, y - f); c.quadraticCurveTo(x - 3, y - 4 - f * 0.3, x, y); c.quadraticCurveTo(x + 3, y - 4 - f * 0.3, x + 7, y - f); c.stroke(); }
   }
+  c.restore();
+}
+
+function drawPark(c: CanvasRenderingContext2D, t: number, v: number) {
+  const g = THEME === 'nieve' ? '#e8f0f2' : THEME === 'otono' ? '#9fa84a' : THEME === 'desierto' ? '#c9c07a' : '#74b84a';
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(4, 6, 92, 28, 0, 0, 7); c.fill();
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, 2, 88, 25, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.ellipse(-10, -4, 60, 14, 0, 0, 7); c.fill();
+  // senderos
+  c.strokeStyle = '#dac9a2'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(-80, 6); c.quadraticCurveTo(0, -14, 80, 6); c.stroke();
+  c.beginPath(); c.moveTo(0, 22); c.quadraticCurveTo(4, 10, 2, -6); c.stroke();
+  // estanque
+  c.fillStyle = '#9fb8c8'; c.beginPath(); c.ellipse(-38, -2, 22, 8, 0, 0, 7); c.fill(); c.fillStyle = '#5fb4e0'; c.beginPath(); c.ellipse(-38, -3, 19, 6, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.beginPath(); c.ellipse(-38 + Math.sin(t) * 5, -3, 4 + (t * 3) % 6, 1.6 + ((t * 3) % 6) / 4, 0, 0, 7); c.stroke();
+  // banco
+  c.fillStyle = '#7a5528'; c.fillRect(22, -4, 20, 3); c.fillRect(22, -10, 20, 2.4); c.fillRect(23, -2, 2, 5); c.fillRect(39, -2, 2, 5);
+  // columpios
+  c.strokeStyle = '#6a4a2a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(48, 4); c.lineTo(54, -30); c.lineTo(78, -30); c.lineTo(72, 4); c.moveTo(54, -30); c.lineTo(48, 4); c.stroke();
+  for (const sx of [58, 69]) { const sw = Math.sin(t * 2.2 + sx) * 6; c.strokeStyle = '#444'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, -30); c.lineTo(sx + sw, -9); c.stroke(); c.fillStyle = '#e4452f'; c.fillRect(sx + sw - 4, -9, 8, 2.4); }
+  // árboles y flores
+  const trees: [number, number, number][] = [[-70, -12, 0], [-52, -26, 1], [30, -30, 0], [8, -22, 1], [-18, -30, 0]];
+  for (const [x, y, k] of trees) {
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x + 3, y + 3, 10, 4, 0, 0, 7); c.fill();
+    c.fillStyle = '#5a3a1e'; c.fillRect(x - 2, y - 14, 4, 16);
+    if (k) { for (let i = 0; i < 3; i++) { const yy = y - 10 - i * 10, ww = 14 - i * 3; c.fillStyle = i % 2 ? '#2f6a3a' : '#256030'; c.beginPath(); c.moveTo(x - ww, yy); c.lineTo(x + ww, yy); c.lineTo(x, yy - 18); c.closePath(); c.fill(); } }
+    else { c.fillStyle = THEME === 'otono' ? '#c4601f' : '#3b7f2c'; c.beginPath(); c.arc(x + 2, y - 22, 13, 0, 7); c.fill(); c.fillStyle = THEME === 'otono' ? '#d9822b' : '#4f9a3a'; c.beginPath(); c.arc(x - 3, y - 26, 11, 0, 7); c.fill(); }
+  }
+  const R = rng(v + 11); for (let i = 0; i < 16; i++) { c.fillStyle = ['#e4452f', '#f7c928', '#f08ab0', '#fff'][i % 4]; c.beginPath(); c.arc(-80 + R() * 160, 8 + R() * 10, 1.8, 0, 7); c.fill(); }
   c.restore();
 }

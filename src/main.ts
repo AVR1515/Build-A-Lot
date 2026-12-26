@@ -7,7 +7,7 @@ type LotState = 'venta' | 'propio' | 'obra' | 'edif';
 type IssueKind = 'electrico' | 'tuberia' | 'techo';
 interface Lot {
   id: number; cx: number; by: number; v: number; state: LotState; kind: Kind | null; stars: number; invested: number;
-  job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number }; coin: number;
+  job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number }; coin: number;
   issue: null | { kind: IssueKind; cost: number };
 }
 interface Game {
@@ -27,6 +27,7 @@ const BASE: Record<Kind, { name: string; cost: number; mat: number; time: number
   tudor:      { name: 'Tudor',       cost: 30000, mat: 110, time: 14, bp: 20000 },
   mansion:    { name: 'Mansión',     cost: 45000, mat: 160, time: 18, bp: 35000 },
   castillo:   { name: 'Castillo',    cost: 80000, mat: 260, time: 24, bp: 60000 },
+  parque:     { name: 'Parque',      cost: 15000, mat: 40,  time: 8,  bp: 6000 },
   taller:     { name: 'Taller',      cost: 25000, mat: 100, time: 14, bp: 0 },
   aserradero: { name: 'Aserradero',  cost: 20000, mat: 80,  time: 12, bp: 8000 },
   banco:      { name: 'Banco',       cost: 40000, mat: 120, time: 16, bp: 15000 },
@@ -78,7 +79,8 @@ const upCost = (l: Lot) => {
   return { money: Math.round(cost(l.kind!) * 0.4 * (l.stars + 1) / 100) * 100 + (l.stars === 3 ? permitFee() : 0), mat: Math.round(b.mat * 0.3 * (l.stars + 1)), time: buildTime(b.time * 0.7 + l.stars * 2) };
 };
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
-const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.04 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (boosted() ? 2 : 1)) : 0);
+const parks = () => Math.min(3, g.lots.filter(l => l.state === 'edif' && l.kind === 'parque').length);
+const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.04 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const sellPrice = (l: Lot) => Math.round(l.invested * (1 + 0.1 * l.stars));
 const repairCost = (l: Lot) => Math.round(l.issue!.cost * (has('taller') ? 0.75 : 1) / 100) * 100;
@@ -253,7 +255,7 @@ function tick(dt: number) {
   if (screen !== 'game' || g.status !== 'play') return;
   g.elapsed += dt;
   for (const l of g.lots) if (l.job) {
-    l.job.t -= dt;
+    l.job.t -= dt; l.job.age = (l.job.age ?? 0) + dt;
     if (l.job.t <= 0) {
       const S = progress.stats;
       if (l.job.type === 'upgrade') { l.stars++; g.tut.upgrade++; S.upgrades++; } else if (l.job.type === 'repair') { l.issue = null; S.repairs++; } else { S.built++; if (l.kind === 'castillo') S.castles++; }
@@ -315,7 +317,7 @@ function render(now: number) {
     if (l === selected) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.ellipse(0, -4, 84, 24, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     if (l.state === 'venta') drawForSale(ctx, fmt(land()));
     else if (l.state === 'propio') drawEmptyLot(ctx);
-    else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, l.v);
+    else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, l.v, Math.max(0, Math.min(1, (l.job.age ?? 2) / 1.5, l.job.t / 1.2)));
     else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, l.v); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); }
     if (l.state === 'obra' && l.job) { const p = 1 - l.job.t / l.job.total; ctx.fillStyle = '#000a'; ctx.fillRect(-32, -150, 64, 9); ctx.fillStyle = l.job.type === 'repair' ? '#f2a43a' : '#8fd16b'; ctx.fillRect(-30, -148, 60 * p, 5); }
     if (l.issue && !l.job) { ctx.save(); ctx.translate(-70, -90); drawBubble(ctx, ISSUES[l.issue.kind].icon, t); ctx.restore(); }
@@ -405,7 +407,7 @@ function lotBody(l: Lot): string {
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
-  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
+  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : l.kind === 'parque' ? 'Sube 4% la renta de todas las casas (hasta 3 parques).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
