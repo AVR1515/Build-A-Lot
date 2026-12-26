@@ -293,6 +293,12 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     c.restore(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(FL[0], FL[1]); c.lineTo(FR[0], FR[1]); c.lineTo(RR[0], RR[1]); c.lineTo(RL[0], RL[1]); c.closePath(); c.stroke();
     c.fillStyle = adj(roofC, -60); c.fillRect(x0, eY - 1, x1 - x0, 2.8); c.fillStyle = adj(trim, -4); c.fillRect(x0, eY - 3, x1 - x0, 1.6);
     c.strokeStyle = adj(roofC, 46); c.lineWidth = 2.2; c.beginPath(); c.moveTo(RL[0], RL[1]); c.lineTo(RR[0], RR[1]); c.stroke();
+    if (o.theme === 'nieve') { // nieve sobre el tejado
+      const m = (p: number[], q: number[], u: number) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+      poly(c, [RL, RR, m(RR, FR, 0.55), m(RL, FL, 0.55)], 'rgba(244,248,252,.93)', 'rgba(150,170,190,.5)', 1);
+      poly(c, [RR, m(RR, BR, 0.9), m(RR, FR, 0.5)], 'rgba(230,238,246,.9)', '');
+      c.fillStyle = 'rgba(255,255,255,.95)'; for (let k = 0; k < 6; k++) { const q = m(m(RL, FL, 0.55), m(RR, FR, 0.55), k / 5.5); c.beginPath(); c.arc(q[0], q[1], 3.2, 0, 7); c.fill(); }
+    }
     if (S.roof === 'mansard') { c.strokeStyle = adj(roofC, 60); c.lineWidth = 2; c.beginPath(); c.moveTo(FL[0], FL[1]); c.lineTo(FR[0], FR[1]); c.stroke(); }
   } else if (S.roof === 'flat' && kind === 'banco') {
     poly(c, [[x0 - 2, yT + 2], [x1 + 2, yT + 2], [x1 + dx + 2, yT + dy + 2], [x0 + dx - 2, yT + dy + 2]], adj(roofC, -30)); c.fillStyle = lgV(c, yT - 8, yT + 4, [[0, adj(wall, 8)], [1, adj(wall, -24)]]); c.fillRect(x0, yT - 7, x1 - x0, 9); c.strokeStyle = 'rgba(0,0,0,.5)'; c.strokeRect(x0, yT - 7, x1 - x0, 9);

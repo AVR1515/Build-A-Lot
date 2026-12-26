@@ -334,7 +334,7 @@ function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, them
   } else {
     c.fillStyle = '#5a3a1e'; c.fillRect(x - 2, y - 12, 4, 14);
     if (theme === 'nieve') { c.strokeStyle = '#5a3a1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x - 9, y - 26); c.moveTo(x, y - 16); c.lineTo(x + 9, y - 28); c.moveTo(x, y - 20); c.lineTo(x, y - 34); c.stroke(); return; }
-    const col = k === 2 || theme === 'otono' ? (theme === 'otono' && k === 3 ? ['#e0a02a', '#c47a1f'] : ['#d9822b', '#c4601f']) : ['#4f9a3a', '#3b7f2c'];
+    const col = theme === 'otono' ? (k === 3 ? ['#e0a02a', '#c47a1f'] : ['#d9822b', '#c4601f']) : k === 3 ? ['#5aa83e', '#3f8a30'] : ['#4f9a3a', '#3b7f2c'];
     const blob = (bx: number, by: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); };
     c.fillStyle = '#4a2f18'; c.fillRect(x + 0.5, y - 12, 2, 14);
     blob(x + 8, y - 17, 9, shade(col[1], -22)); blob(x - 8, y - 18, 9, shade(col[1], -14)); blob(x + 1, y - 15, 11, shade(col[1], -26));
