@@ -1,8 +1,8 @@
 // Bot de balance: juega cada nivel con una estrategia voraz y reporta si es ganable y en cuánto tiempo.
-// Uso: npm run build && npx vite preview --port 4173 & NODE_PATH=$(npm root -g) node tests/bot.cjs [primerNivel] [ultimoNivel]
+// PERIODO=6 simula una persona más lenta. Uso: npm run build && npx vite preview --port 4173 & NODE_PATH=$(npm root -g) node tests/bot.cjs [primerNivel] [ultimoNivel]
 const { chromium } = require('playwright');
 const URL = process.env.URL || 'http://localhost:4173/';
-function runBot(id) {
+function runBot([id, period]) {
   const G = window.__game, A = G.api;
   G.start(id, false);
   const HOUSES = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo'];
@@ -45,18 +45,18 @@ function runBot(id) {
     }
   };
   let t = 0; const max = A.lv().deadline;
-  while (A.g().status === 'play' && t < max + 5) { step(); G.sim(1); t++; }
+  while (A.g().status === 'play' && t < max + 5) { step(); G.sim(period); t += period; }
   const g = A.g();
   return { id, status: g.status, t: Math.round(g.elapsed), deadline: max, money: Math.round(g.money), rent: A.rentTotal() };
 }
 (async () => {
-  const from = +(process.argv[2] ?? 0), to = +(process.argv[3] ?? 34);
+  const from = +(process.argv[2] ?? 0), to = +(process.argv[3] ?? 34), period = +(process.env.PERIODO ?? 1); // PERIODO=6 simula a una persona (actúa cada 6 s)
   const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(500);
   let wins = 0;
   for (let i = from; i <= to; i++) {
-    const r = await p.evaluate(runBot, i);
+    const r = await p.evaluate(runBot, [i, period]);
     const pct = Math.round(100 * r.t / r.deadline);
     if (r.status === 'won') wins++;
     console.log(`Nivel ${String(i + 1).padStart(2)}: ${r.status === 'won' ? 'GANA ' : 'PIERDE'} t=${r.t}/${r.deadline}s (${pct}%) dinero=${r.money} renta=${r.rent}`);

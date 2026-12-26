@@ -1,7 +1,7 @@
 // Construye tu Pueblo — juego de gestión inmobiliaria (original)
-import { setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
-import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, Level } from './levels';
-import { sfx, unlock, startMusic, setMusic, setVolume, settings } from './audio';
+import { Theme, setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
+import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, makeChallenge, makeCreative, Level } from './levels';
+import { sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
 
 type LotState = 'venta' | 'propio' | 'obra' | 'edif';
 type IssueKind = 'electrico' | 'tuberia' | 'techo';
@@ -11,12 +11,13 @@ interface Lot {
   issue: null | { kind: IssueKind; cost: number };
 }
 interface Game {
+  mode?: 'challenge' | 'creative'; round?: number; theme?: Theme;
   levelId: number; casual: boolean; money: number; earned: number; materials: number; workers: number; blueprints: Kind[];
   elapsed: number; status: 'play' | 'won' | 'lost'; lots: Lot[]; issueT: number; eventT: number; boostUntil: number;
   tut: { buy: number; build: number; coin: number; upgrade: number; done: boolean };
 }
 interface Stats { coins: number; built: number; upgrades: number; repairs: number; sold: number; castles: number; earned: number }
-interface Progress { unlocked: number; stars: number[]; music: boolean; sfx: boolean; vol: number; calm: boolean; stats: Stats; ach: string[] }
+interface Progress { best: number; unlocked: number; stars: number[]; music: boolean; sfx: boolean; vol: number; calm: boolean; stats: Stats; ach: string[] }
 
 const SAVE_KEY = 'construye-tu-pueblo-game-v4', PROG_KEY = 'construye-tu-pueblo-progress-v1';
 const RENT_EVERY = 12, TAX_EVERY = 60;
@@ -27,6 +28,7 @@ const BASE: Record<Kind, { name: string; cost: number; mat: number; time: number
   tudor:      { name: 'Tudor',       cost: 30000, mat: 110, time: 14, bp: 20000 },
   mansion:    { name: 'Mansión',     cost: 45000, mat: 160, time: 18, bp: 35000 },
   castillo:   { name: 'Castillo',    cost: 80000, mat: 260, time: 24, bp: 60000 },
+  fuente:     { name: 'Fuente',      cost: 12000, mat: 30,  time: 7,  bp: 5000 },
   parque:     { name: 'Parque',      cost: 15000, mat: 40,  time: 8,  bp: 6000 },
   taller:     { name: 'Taller',      cost: 25000, mat: 100, time: 14, bp: 0 },
   aserradero: { name: 'Aserradero',  cost: 20000, mat: 80,  time: 12, bp: 8000 },
@@ -41,14 +43,14 @@ const ISSUES: Record<IssueKind, { icon: string; text: string; base: number }> = 
 const fmt = (n: number) => '$' + Math.round(n).toLocaleString('es-ES');
 
 // ---------- estado ----------
-const freshProgress = (): Progress => ({ unlocked: 0, stars: [], music: true, sfx: true, vol: 0.8, calm: false, ach: [], stats: { coins: 0, built: 0, upgrades: 0, repairs: 0, sold: 0, castles: 0, earned: 0 } });
+const freshProgress = (): Progress => ({ best: 0, unlocked: 0, stars: [], music: true, sfx: true, vol: 0.8, calm: false, ach: [], stats: { coins: 0, built: 0, upgrades: 0, repairs: 0, sold: 0, castles: 0, earned: 0 } });
 let progress: Progress = (() => { try { const s = localStorage.getItem(PROG_KEY); if (s) { const p = JSON.parse(s), f = freshProgress(); return { ...f, ...p, stats: { ...f.stats, ...(p.stats ?? {}) } }; } } catch { /* */ } return freshProgress(); })();
 settings.music = progress.music; settings.sfx = progress.sfx; setVolume(progress.vol);
 const saveProgress = () => localStorage.setItem(PROG_KEY, JSON.stringify(progress));
 
 let lv: Level = makeLevel(0);
-function newGame(levelId: number, casual: boolean): Game {
-  lv = makeLevel(levelId);
+function newGame(levelId: number, casual: boolean, level?: Level, extra: Partial<Game> = {}): Game {
+  lv = level ?? makeLevel(levelId);
   const P = (n: number) => Math.round(n * lv.mult / 100) * 100;
   const lots: Lot[] = lv.lots.map((s, i) => {
     const l: Lot = { id: i, cx: s.cx, by: s.by, v: s.v, state: s.state, kind: null, stars: 0, invested: 0, job: null, coin: 0, issue: null };
@@ -56,11 +58,11 @@ function newGame(levelId: number, casual: boolean): Game {
     if (s.state === 'edif') { l.kind = s.kind!; l.stars = s.stars ?? 0; l.invested = P(4000) + P(BASE[l.kind].cost) * (1 + 0.4 * l.stars); }
     return l;
   });
-  return { levelId, casual, money: lv.money, earned: 0, materials: lv.materials, workers: lv.workers, blueprints: [...lv.blueprints], elapsed: 0, status: 'play', lots, issueT: 50, eventT: 100, boostUntil: 0, tut: { buy: 0, build: 0, coin: 0, upgrade: 0, done: false } };
+  return { levelId, casual, money: lv.money, earned: 0, materials: lv.materials, workers: lv.workers, blueprints: [...lv.blueprints], elapsed: 0, status: 'play', lots, issueT: 50, eventT: 100, boostUntil: 0, tut: { buy: 0, build: 0, coin: 0, upgrade: 0, done: false }, ...extra };
 }
 let g: Game = newGame(0, false);
 const hasSave = () => !!localStorage.getItem(SAVE_KEY);
-let screen: 'menu' | 'levels' | 'help' | 'options' | 'pause' | 'game' | 'ach' = 'menu';
+let screen: 'menu' | 'levels' | 'help' | 'options' | 'pause' | 'game' | 'ach' | 'creative' = 'menu';
 let mode: 'campaign' | 'casual' = 'campaign';
 
 // ---------- reglas ----------
@@ -79,7 +81,7 @@ const upCost = (l: Lot) => {
   return { money: Math.round(cost(l.kind!) * 0.4 * (l.stars + 1) / 100) * 100 + (l.stars === 3 ? permitFee() : 0), mat: Math.round(b.mat * 0.3 * (l.stars + 1)), time: buildTime(b.time * 0.7 + l.stars * 2) };
 };
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
-const parks = () => Math.min(3, g.lots.filter(l => l.state === 'edif' && l.kind === 'parque').length);
+const parks = () => Math.min(3, g.lots.filter(l => l.state === 'edif' && (l.kind === 'parque' || l.kind === 'fuente')).length);
 const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && l.kind && isHouse(l.kind) ? Math.round(l.invested * 0.04 * (1 + 0.15 * l.stars) * (has('banco') ? 1.1 : 1) * (1 + 0.04 * parks()) * (boosted() ? 2 : 1)) : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const sellPrice = (l: Lot) => Math.round(l.invested * (1 + 0.1 * l.stars));
@@ -121,6 +123,16 @@ const ACH: { id: string; name: string; desc: string; ok: () => boolean }[] = [
 function checkAch() {
   for (const a of ACH) if (!progress.ach.includes(a.id) && a.ok()) { progress.ach.push(a.id); saveProgress(); say(`🏆 Logro: ${a.name}`, false); sfx('star'); }
 }
+
+// ---------- compatibilidad iPad / Safari ----------
+if (!(CanvasRenderingContext2D.prototype as any).roundRect) {
+  (CanvasRenderingContext2D.prototype as any).roundRect = function (x: number, y: number, w: number, h: number, r: number) {
+    r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+}
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, () => unlock(), { passive: true });
 
 // ---------- DOM ----------
 const $ = (id: string) => document.getElementById(id)!;
@@ -167,12 +179,13 @@ function clampCam() {
 const toWorld = (sx: number, sy: number) => ({ x: (sx - view.ox) / view.s, y: (sy - view.oy) / view.s });
 
 // ---------- flujo de pantallas ----------
-function startLevel(id: number, casual: boolean) {
-  g = newGame(id, casual); selected = null; tab = 'money'; speed = 1; paintLevelBg();
-  go('game'); layoutView(true); uiKey = ''; startMusic();
-}
+function begin() { selected = null; tab = 'money'; speed = 1; paintLevelBg(); go('game'); layoutView(true); uiKey = ''; startMusic(); }
+function startLevel(id: number, casual: boolean) { g = newGame(id, casual); begin(); }
+function startChallenge(n: number) { g = newGame(1000 + n, false, makeChallenge(n), { mode: 'challenge', round: n }); begin(); }
+function startCreative(theme: Theme) { g = newGame(-1, true, makeCreative(theme), { mode: 'creative', theme }); begin(); }
+function restartCurrent() { if (g.mode === 'challenge') startChallenge(g.round ?? 0); else if (g.mode === 'creative') startCreative(g.theme ?? 'verano'); else startLevel(g.levelId, g.casual); }
 function resume() {
-  try { g = JSON.parse(localStorage.getItem(SAVE_KEY)!) as Game; lv = makeLevel(g.levelId); } catch { return startLevel(0, false); }
+  try { g = JSON.parse(localStorage.getItem(SAVE_KEY)!) as Game; lv = g.mode === 'challenge' ? makeChallenge(g.round ?? 0) : g.mode === 'creative' ? makeCreative(g.theme ?? 'verano') : makeLevel(g.levelId); } catch { return startLevel(0, false); }
   selected = null; paintLevelBg(); go('game'); layoutView(true); uiKey = ''; startMusic();
 }
 function exportSave() {
@@ -198,13 +211,14 @@ function renderScreen() {
   screenEl.style.display = 'flex';
   let h = '';
   if (screen === 'menu') h = `<div class="card menu"><h1>Construye<br>tu Pueblo</h1><p class="sub">Compra solares, construye, mejora, cobra rentas y cumple las metas antes de que acabe el tiempo.</p>
-    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button></div>`;
+    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button></div>`;
   else if (screen === 'levels') {
     h = `<div class="card levels"><h2>${mode === 'campaign' ? 'Campaña' : 'Modo Casual (sin límite de tiempo)'}</h2>` + HOODS.map((hd, hi) => `<div class="hood ${hd.theme}"><b>${hd.name}</b><small>${hd.blurb}</small><div class="lvls">${Array.from({ length: LEVELS_PER_HOOD }, (_, j) => {
       const id = hi * LEVELS_PER_HOOD + j, locked = mode === 'campaign' && id > progress.unlocked, st = sStars(id);
       return `<button ${locked ? 'disabled' : ''} data-lv="${id}">${locked ? '🔒' : j + 1}<small>${mode === 'campaign' ? '★'.repeat(st) + '☆'.repeat(3 - st) : ''}</small></button>`;
     }).join('')}</div></div>`).join('') + `<button class="alt" data-m="menu">← Volver</button></div>`;
   } else if (screen === 'ach') h = `<div class="card help"><h2>Logros</h2><ul class="ach">${ACH.map(a => { const on = progress.ach.includes(a.id); return `<li class="${on ? 'on' : ''}">${on ? '🏆' : '🔒'} <b>${a.name}</b> — ${a.desc}</li>`; }).join('')}</ul><button class="alt" data-m="menu">← Volver</button></div>`;
+  else if (screen === 'creative') h = `<div class="card"><h2>Modo Creativo</h2><p class="sub">Dinero casi ilimitado, sin metas ni tiempo. Elige un paisaje:</p>${(['verano', 'lago', 'otono', 'nieve', 'desierto', 'costa'] as Theme[]).map(t => `<button data-th="${t}">${({ verano: '🌳 Verano', lago: '🏞️ Lago', otono: '🍂 Otoño', nieve: '❄️ Nieve', desierto: '🌵 Desierto', costa: '🌴 Costa' } as Record<string, string>)[t]}</button>`).join('')}<button class="alt" data-m="menu">← Volver</button></div>`;
   else if (screen === 'help') h = `<div class="card help"><h2>Cómo jugar</h2><ul>
     <li>🏷️ Toca un solar <b>SE VENDE</b> para comprarlo, y luego elige una casa para <b>construir</b>.</li>
     <li>🔨 Cada obra usa un <b>trabajador</b> y <b>materiales</b>. Contrata y compra más en las pestañas de abajo.</li>
@@ -227,7 +241,8 @@ let prevScreen: 'menu' | 'pause' = 'menu';
 screenEl.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   unlock(); sfx('click'); const d = b.dataset;
-  if (d.lv) startLevel(+d.lv, mode === 'casual');
+  if (d.th) startCreative(d.th as Theme);
+  else if (d.lv) startLevel(+d.lv, mode === 'casual');
   else if (d.o === 'music') { setMusic(!settings.music); progress.music = settings.music; saveProgress(); renderScreen(); }
   else if (d.o === 'vol-' || d.o === 'vol+') { setVolume(settings.vol + (d.o === 'vol+' ? 0.1 : -0.1)); progress.vol = settings.vol; saveProgress(); sfx('click'); renderScreen(); }
   else if (d.o === 'calm') { progress.calm = !progress.calm; saveProgress(); renderScreen(); }
@@ -239,12 +254,14 @@ screenEl.addEventListener('click', e => {
     case 'continue': resume(); break;
     case 'campaign': mode = 'campaign'; go('levels'); break;
     case 'casual': mode = 'casual'; go('levels'); break;
+    case 'challenge': startChallenge(0); break;
+    case 'creative': go('creative'); break;
     case 'help': go('help'); break;
     case 'ach': go('ach'); break;
     case 'options': prevScreen = 'menu'; go('options'); break;
     case 'menu': go('menu'); break;
     case 'resumeGame': go('game'); break;
-    case 'restart': startLevel(g.levelId, g.casual); break;
+    case 'restart': restartCurrent(); break;
     case 'exit': localStorage.setItem(SAVE_KEY, JSON.stringify(g)); go('menu'); break;
   }
 });
@@ -279,11 +296,17 @@ function tick(dt: number) {
       else { const r = P(2000); g.money += r; g.earned += r; say(`🕵️ Inspección superada: premio de ${fmt(r)}`, false); sfx('coin'); }
     }
   }
-  if (g.status === 'play' && lv.goals.every(goalOk)) finish(true);
+  if (g.status === 'play' && lv.goals.length && lv.goals.every(goalOk)) finish(true);
   else if (!g.casual && g.elapsed >= lv.deadline) finish(false);
 }
 function finish(win: boolean) {
   g.status = win ? 'won' : 'lost'; sfx(win ? 'win' : 'lose');
+  if (g.mode === 'challenge') {
+    const n = (g.round ?? 0) + (win ? 1 : 0); progress.best = Math.max(progress.best, n); saveProgress(); localStorage.removeItem(SAVE_KEY);
+    overlay.style.display = 'flex';
+    overlay.innerHTML = `<div class="card"><h2>${win ? `¡Ronda ${n} superada!` : 'Fin del desafío'}</h2><p>${win ? `Ganancias: ${fmt(g.earned)}` : `Rondas superadas: ${n}`} · Mejor marca: ${progress.best}</p>${win ? '<button data-x="nextRound">Siguiente ronda</button> ' : ''}<button class="alt" data-x="retryChallenge">${win ? 'Reiniciar desafío' : 'Reintentar'}</button> <button class="alt" data-x="exit">Menú</button></div>`;
+    return;
+  }
   let st = 0;
   if (win && !g.casual) {
     const left = 1 - g.elapsed / lv.deadline; st = left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1;
@@ -297,7 +320,8 @@ function finish(win: boolean) {
 }
 overlay.addEventListener('click', e => {
   const x = (e.target as HTMLElement).dataset.x; if (!x) return; unlock(); sfx('click');
-  if (x === 'next') startLevel(g.levelId + 1, g.casual); else if (x === 'retry') startLevel(g.levelId, g.casual); else { overlay.style.display = 'none'; go('menu'); }
+  if (x === 'nextRound') startChallenge((g.round ?? 0) + 1); else if (x === 'retryChallenge') startChallenge(0);
+  else if (x === 'next') startLevel(g.levelId + 1, g.casual); else if (x === 'retry') startLevel(g.levelId, g.casual); else { overlay.style.display = 'none'; go('menu'); }
 });
 
 function render(now: number) {
@@ -407,7 +431,7 @@ function lotBody(l: Lot): string {
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
-  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : l.kind === 'parque' ? 'Sube 4% la renta de todas las casas (hasta 3 parques).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
+  else h += `<p>${l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Sube 4% la renta de todas las casas (hasta 3 entre parques y fuentes).' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : 'Aumenta 10% las rentas.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
@@ -510,5 +534,6 @@ paintLevelBg(); renderScreen(); layoutView(true);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => { /* sin SW */ });
 (window as any).__game = {
+  analyzeAudio: analyze,
   api: { g: () => g, lv: () => lv, act, free, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress },
   sim: (sec: number) => { screen = 'game'; for (let i = 0; i < sec * 10 && g.status === 'play'; i++) tick(0.1); }, get: () => g, view, start: (i: number, c = false) => startLevel(i, c), go, select: (i: number | null) => { selected = i === null ? null : g.lots[i]; uiKey = ''; }, setTab: (t: Tab) => { tab = t; selected = null; uiKey = ''; }, screen: () => screen };

@@ -1,5 +1,5 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque';
+export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -16,6 +16,7 @@ export const STYLE: Record<Kind, Style> = {
   colonial:   { floors: 2, w: 108, wall: '#f4f1e6', roof: '#2d2f36', trim: '#ffffff', door: '#26407a', rh: 30, tex: 'siding', columns: true },
   tudor:      { floors: 2, w: 118, wall: '#eadfc2', roof: '#4a3a33', trim: '#5a3a24', door: '#3a2414', rh: 36, tex: 'stucco', beams: true },
   mansion:    { floors: 3, w: 128, wall: '#d9c58f', roof: '#2f5fa8', trim: '#fff6dc', door: '#5a1e2a', rh: 34, tex: 'stone', columns: true, tower: true },
+  fuente:     { floors: 1, w: 120, wall: '#9aa', roof: '#778', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
   parque:     { floors: 1, w: 120, wall: '#6fae44', roof: '#3f8a34', trim: '#fff', door: '#000', rh: 20, tex: 'stucco' },
   castillo:   { floors: 2, w: 140, wall: '#b7bac4', roof: '#2f5fa8', trim: '#e6e8ee', door: '#4a3320', rh: 0, tex: 'stone', tower: true },
   taller:     { floors: 1, w: 150, wall: '#b9bec6', roof: '#2f6fb5', trim: '#e9edf2', door: '#555a62', rh: 12, tex: 'metal' },
@@ -56,7 +57,18 @@ function win(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
   c.fillStyle = shade(trim, -30); c.fillRect(x - 2.5, y + h + 1.5, w + 5, 2);
 }
 
+const TEXC = new Map<string, HTMLCanvasElement>();
+/** Las texturas se pintan una sola vez en un lienzo y luego se reutilizan (mucho más rápido). */
 function texture(c: CanvasRenderingContext2D, tex: Tex, x: number, y: number, w: number, h: number, seed: number, base: string) {
+  const key = `${tex}|${Math.round(w)}|${Math.round(h)}|${seed}`;
+  let cv = TEXC.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * 2)); cv.height = Math.max(1, Math.ceil(h * 2));
+    const cc = cv.getContext('2d')!; cc.scale(2, 2); drawTexture(cc, tex, 0, 0, w, h, seed, base); TEXC.set(key, cv);
+  }
+  c.drawImage(cv, x, y, w, h);
+}
+function drawTexture(c: CanvasRenderingContext2D, tex: Tex, x: number, y: number, w: number, h: number, seed: number, base: string) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   const R = rng(seed);
   if (tex === 'siding') { for (let yy = y + 4; yy < y + h; yy += 5) { c.fillStyle = 'rgba(0,0,0,.11)'; c.fillRect(x, yy, w, 1); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x, yy + 1, w, 0.8); } }
@@ -100,6 +112,7 @@ function yardFront(c: CanvasRenderingContext2D, kind: Kind, stars: number, v: nu
 /** Dibuja un edificio con la base centrada en (0,0). v = variante de color (0..3). */
 export function drawBuilding(c: CanvasRenderingContext2D, kind: Kind, stars: number, t = 0, v = 0) {
   if (kind === 'parque') { drawPark(c, t, v); return; }
+  if (kind === 'fuente') { drawFountain(c, t, v); return; }
   const S0 = STYLE[kind], pal = PAL[kind]?.[v % 4];
   const S: Style = pal ? { ...S0, wall: pal[0], roof: pal[1], trim: pal[2] } : S0;
   const sc = 1 + stars * 0.05, w = S.w * sc, fh = 36 * sc, H = S.floors * fh;
@@ -444,5 +457,29 @@ function drawPark(c: CanvasRenderingContext2D, t: number, v: number) {
     else { c.fillStyle = THEME === 'otono' ? '#c4601f' : '#3b7f2c'; c.beginPath(); c.arc(x + 2, y - 22, 13, 0, 7); c.fill(); c.fillStyle = THEME === 'otono' ? '#d9822b' : '#4f9a3a'; c.beginPath(); c.arc(x - 3, y - 26, 11, 0, 7); c.fill(); }
   }
   const R = rng(v + 11); for (let i = 0; i < 16; i++) { c.fillStyle = ['#e4452f', '#f7c928', '#f08ab0', '#fff'][i % 4]; c.beginPath(); c.arc(-80 + R() * 160, 8 + R() * 10, 1.8, 0, 7); c.fill(); }
+  c.restore();
+}
+
+function drawFountain(c: CanvasRenderingContext2D, t: number, v: number) {
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(4, 8, 90, 28, 0, 0, 7); c.fill();
+  c.fillStyle = THEME === 'nieve' ? '#dfe6ea' : '#cfc7b4'; c.beginPath(); c.ellipse(0, 3, 86, 25, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; for (let r = 18; r < 86; r += 14) { c.beginPath(); c.ellipse(0, 3, r, r * 0.29, 0, 0, 7); c.stroke(); }
+  for (let k = 0; k < 12; k++) { const an = k * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(an) * 16, 3 + Math.sin(an) * 5); c.lineTo(Math.cos(an) * 86, 3 + Math.sin(an) * 25); c.stroke(); }
+  // cuenco
+  c.fillStyle = '#a8a39a'; c.beginPath(); c.ellipse(0, 6, 40, 13, 0, 0, 7); c.fill();
+  c.fillStyle = '#d8d3c8'; c.beginPath(); c.ellipse(0, 3, 40, 12, 0, 0, 7); c.fill();
+  c.fillStyle = '#58b8e8'; c.beginPath(); c.ellipse(0, 2, 35, 9.5, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { const r = ((t * 14 + i * 11) % 33); c.beginPath(); c.ellipse(0, 2, r, r * 0.27, 0, 0, 7); c.stroke(); }
+  // pedestal y chorros
+  c.fillStyle = '#bdb8ac'; c.fillRect(-5, -26, 10, 28); c.fillStyle = '#d8d3c8'; c.beginPath(); c.ellipse(0, -26, 12, 4, 0, 0, 7); c.fill(); c.fillRect(-3, -42, 6, 18); c.beginPath(); c.ellipse(0, -42, 8, 3, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(190,235,255,.95)'; c.lineWidth = 1.6; c.lineCap = 'round';
+  for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, ph = (t * 1.3 + i * 0.12) % 1, rr = 30; c.beginPath(); for (let s = 0; s <= 10; s++) { const u = s / 10, x = Math.cos(an) * rr * u, y = -44 + (u * (1 - u)) * -38 * (0.8 + 0.2 * Math.sin(t * 4 + i)) + u * 40 + Math.sin(an) * rr * 0.29 * u; s ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); void ph; }
+  c.beginPath(); c.moveTo(0, -42); c.lineTo(0, -62 - Math.sin(t * 5) * 3); c.stroke();
+  c.fillStyle = 'rgba(190,235,255,.9)'; for (let i = 0; i < 6; i++) { const u = (t * 1.6 + i / 6) % 1; c.beginPath(); c.arc(Math.cos(i * 1.05) * 12 * u, -62 + u * 62 - Math.sin(u * Math.PI) * 6, 1.6, 0, 7); c.fill(); }
+  // bancos, farolas y arriates
+  for (const sx of [-72, 72]) { c.fillStyle = '#7a5528'; c.fillRect(sx - 10, 4, 20, 3); c.fillRect(sx - 10, -2, 20, 2.4); c.fillRect(sx - 9, 6, 2, 5); c.fillRect(sx + 7, 6, 2, 5); }
+  for (const sx of [-54, 54]) { c.strokeStyle = '#333'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(sx, 10); c.lineTo(sx, -32); c.stroke(); c.fillStyle = NIGHT > 0.45 ? '#ffe9a8' : '#f6ecc0'; c.beginPath(); c.arc(sx, -35, 5, 0, 7); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1; c.stroke(); if (NIGHT > 0.45) { c.fillStyle = 'rgba(255,233,168,.25)'; c.beginPath(); c.arc(sx, -35, 18, 0, 7); c.fill(); } }
+  const R = rng(v + 3); for (let i = 0; i < 22; i++) { c.fillStyle = ['#e4452f', '#f7c928', '#f08ab0', '#fff'][i % 4]; c.beginPath(); c.arc(-82 + R() * 164, 12 + R() * 8, 2, 0, 7); c.fill(); }
   c.restore();
 }

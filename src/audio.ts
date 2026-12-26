@@ -8,8 +8,8 @@ function ensure() {
   if (ac) return ac;
   const A = window.AudioContext || (window as any).webkitAudioContext; if (!A) return null;
   ac = new A(); master = ac.createGain(); master.gain.value = settings.vol; master.connect(ac.destination);
-  musicG = ac.createGain(); musicG.gain.value = 0.22; musicG.connect(master);
-  sfxG = ac.createGain(); sfxG.gain.value = 0.5; sfxG.connect(master);
+  musicG = ac.createGain(); musicG.gain.value = 0.5; musicG.connect(master);
+  sfxG = ac.createGain(); sfxG.gain.value = 0.9; sfxG.connect(master);
   return ac;
 }
 export function unlock() { const a = ensure(); if (a && a.state === 'suspended') a.resume(); }
@@ -49,9 +49,10 @@ export function sfx(name: Sfx) {
 const CH = [[48, 52, 55, 60], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]];
 const MEL = [76, 0, 74, 72, 0, 67, 69, 0, 72, 0, 71, 69, 0, 64, 67, 0];
 const BPM = 112, SP = 60 / BPM / 2; // corchea
-function sched() {
+function sched(horizon?: number) {
   if (!ac || !playing) return;
-  while (nextT < ac.currentTime + 0.4) {
+  const until = horizon ?? ac.currentTime + 0.4;
+  while (nextT < until) {
     const bar = Math.floor(step / 16) % 4, s = step % 16, ch = CH[bar];
     if (s % 4 === 0) tone(mtof(ch[0] - 12), nextT, SP * 1.8, 'triangle', 0.5, musicG);
     if (s % 4 === 2) tone(mtof(ch[2] - 12), nextT, SP * 1.2, 'triangle', 0.35, musicG);
@@ -70,3 +71,18 @@ export function stopMusic() { playing = false; clearInterval(timer); }
 export function setMusic(on: boolean) { settings.music = on; on ? startMusic() : stopMusic(); }
 
 export function setVolume(v: number) { settings.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = settings.vol; }
+
+/** Renderiza música o un efecto sin altavoces y devuelve estadísticas (para pruebas automáticas). */
+export async function analyze(what: 'music' | Sfx, seconds = 8) {
+  const A = (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext;
+  const off: OfflineAudioContext = new A(1, 44100 * seconds, 44100);
+  const saved = { ac, master, musicG, sfxG, playing, step, nextT, sfxOn: settings.sfx };
+  ac = off as unknown as AudioContext; master = off.createGain(); master.gain.value = settings.vol; master.connect(off.destination);
+  musicG = off.createGain(); musicG.gain.value = 0.5; musicG.connect(master); sfxG = off.createGain(); sfxG.gain.value = 0.9; sfxG.connect(master);
+  if (what === 'music') { playing = true; step = 0; nextT = 0; sched(seconds); } else { settings.sfx = true; sfx(what); }
+  const buf = await off.startRendering(); const d = buf.getChannelData(0);
+  ac = saved.ac; master = saved.master; musicG = saved.musicG; sfxG = saved.sfxG; playing = saved.playing; step = saved.step; nextT = saved.nextT; settings.sfx = saved.sfxOn;
+  let peak = 0, sum = 0, clips = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v; if (v >= 0.999) clips++; }
+  const win = 2205; let silent = 0, n = 0; for (let i = 0; i + win < d.length; i += win) { let s = 0; for (let k = 0; k < win; k++) s += d[i + k] * d[i + k]; n++; if (Math.sqrt(s / win) < 1e-3) silent++; }
+  return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), clips, silentRatio: +(silent / n).toFixed(2) };
+}

@@ -2,8 +2,8 @@
 
 Juego web de estrategia y gestión inmobiliaria en tiempo real. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj. Todo el arte, el sonido y los niveles son **originales** (dibujados y sintetizados por código); el juego toma como base las mecánicas del género de gestión/construcción.
 
-- 35 niveles en 7 barrios (campaña) + Modo Casual sin límite de tiempo
-- 9 tipos de construcción: cabaña, rancho, colonial, tudor, mansión, castillo, taller, aserradero y banco
+- 35 niveles en 7 barrios (campaña), Modo Casual, Desafío infinito y Modo Creativo
+- 11 tipos de construcción: cabaña, rancho, colonial, tudor, mansión, castillo, taller, aserradero, banco, parque y fuente
 - Reparaciones, inspecciones, auge inmobiliario, logros y guardado automático
 - Solo en español, sin modo online; funciona en escritorio, móvil y tablet (táctil)
 - Instalable como app y jugable sin conexión (PWA)
@@ -21,7 +21,8 @@ npm run preview    # sirve dist/ en localhost:4173
 Requieren Playwright con Chromium instalado y el juego servido con `npm run preview`.
 ```bash
 npm run test:smoke   # recorre menús y niveles en iPad / móvil / escritorio
-npm run test:bot     # un bot juega los 35 niveles para comprobar que son ganables (balance)
+npm run test:bot     # un bot juega los 35 niveles para comprobar que son ganables (PERIODO=6 simula a una persona lenta)
+NODE_PATH=$(npm root -g) node tests/audio.cjs   # analiza música y efectos sin altavoces
 ```
 
 ## Publicar en GitHub Pages

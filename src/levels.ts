@@ -65,3 +65,17 @@ export function makeLevel(id: number): Level {
     blueprints: owned, goals, lots,
   };
 }
+
+const ALL_KINDS: Kind[] = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente'];
+/** Modo Desafío: rondas infinitas, cada una más cara y exigente. */
+export function makeChallenge(n: number): Level {
+  const base = makeLevel((n * 4 + 3) % TOTAL_LEVELS), k = 1 + 0.1 * n;
+  const goals = base.goals.map(g => (g.t === 'rent' ? { ...g, n: Math.round(g.n * k / 500) * 500 } : g));
+  return { ...base, id: 1000 + n, name: `Desafío · Ronda ${n + 1}`, mult: base.mult * k, goals, deadline: 540, money: Math.round(base.money * k / 1000) * 1000 };
+}
+/** Modo Creativo: sin metas ni tiempo, dinero casi ilimitado, para diseñar tu pueblo. */
+export function makeCreative(theme: Theme): Level {
+  const R = rng(5), lots: Level['lots'] = [];
+  for (let i = 0; i < 15; i++) { const row = Math.floor(i / 5), col = i % 5; lots.push({ cx: 110 + col * 200 + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4), state: 'propio' }); }
+  return { id: -1, hood: 0, hoodName: 'Creativo', name: 'Modo Creativo', theme, mult: 1, cols: 5, deadline: 0, money: 9_999_999, materials: 99999, workers: 8, blueprints: [...ALL_KINDS], goals: [], lots };
+}
