@@ -1,6 +1,6 @@
 // Construye tu Pueblo — juego de gestión inmobiliaria (original)
 import { Theme, setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawCoin, drawWorker, drawBubble } from './art';
-import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, makeChallenge, makeCreative, Level } from './levels';
+import { Goal, HOODS, LEVELS_PER_HOOD, TOTAL_LEVELS, makeLevel, makeChallenge, makeCreative, editorLevel, defaultEditor, EditorData, Level } from './levels';
 import { sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
 
 type LotState = 'venta' | 'propio' | 'obra' | 'edif';
@@ -11,7 +11,8 @@ interface Lot {
   issue: null | { kind: IssueKind; cost: number };
 }
 interface Game {
-  mode?: 'challenge' | 'creative'; round?: number; theme?: Theme;
+  custom?: EditorData;
+  mode?: 'challenge' | 'creative' | 'custom' | 'editor'; round?: number; theme?: Theme;
   levelId: number; casual: boolean; money: number; earned: number; materials: number; workers: number; blueprints: Kind[];
   elapsed: number; status: 'play' | 'won' | 'lost'; lots: Lot[]; issueT: number; eventT: number; boostUntil: number;
   tut: { buy: number; build: number; coin: number; upgrade: number; done: boolean };
@@ -62,7 +63,7 @@ function newGame(levelId: number, casual: boolean, level?: Level, extra: Partial
 }
 let g: Game = newGame(0, false);
 const hasSave = () => !!localStorage.getItem(SAVE_KEY);
-let screen: 'menu' | 'levels' | 'help' | 'options' | 'pause' | 'game' | 'ach' | 'creative' = 'menu';
+let screen: 'menu' | 'levels' | 'help' | 'options' | 'pause' | 'game' | 'ach' | 'creative' | 'editor' = 'menu';
 let mode: 'campaign' | 'casual' = 'campaign';
 
 // ---------- reglas ----------
@@ -162,7 +163,7 @@ let W = 0, H = 0, dpr = 1;
 function layoutView(reset = false) {
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = W * dpr; canvas.height = H * dpr; }
-  const inGame = screen === 'game' || screen === 'pause';
+  const inGame = screen === 'game' || screen === 'pause' || screen === 'editor';
   view.x = 0; view.y = inGame ? top.offsetHeight : 0; view.w = W; view.h = H - view.y - (inGame ? bottom.offsetHeight : 0);
   view.fit = Math.min(view.w / WORLD_W, view.h / WORLD_H);
   if (reset || !view.s || view.s < view.fit) {
@@ -183,9 +184,43 @@ function begin() { selected = null; tab = 'money'; speed = 1; paintLevelBg(); go
 function startLevel(id: number, casual: boolean) { g = newGame(id, casual); begin(); }
 function startChallenge(n: number) { g = newGame(1000 + n, false, makeChallenge(n), { mode: 'challenge', round: n }); begin(); }
 function startCreative(theme: Theme) { g = newGame(-1, true, makeCreative(theme), { mode: 'creative', theme }); begin(); }
-function restartCurrent() { if (g.mode === 'challenge') startChallenge(g.round ?? 0); else if (g.mode === 'creative') startCreative(g.theme ?? 'verano'); else startLevel(g.levelId, g.casual); }
+// ---------- editor de niveles ----------
+let ed: EditorData = defaultEditor(), edKey = '';
+const CYCLE: ('venta' | 'propio' | Kind)[] = ['venta', 'propio', 'cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente'];
+function rebuildEditor(repaint: boolean) {
+  g = newGame(-2, true, editorLevel(ed), { mode: 'editor' }); g.workers = 0; selected = null; edKey = ''; if (repaint) paintLevelBg();
+}
+function openEditor() { ed = defaultEditor(); rebuildEditor(true); go('editor'); startMusic(); }
+function startCustom(d: EditorData) { g = newGame(-2, false, editorLevel(d), { mode: 'custom', custom: JSON.parse(JSON.stringify(d)) }); begin(); }
+const EKINDS = ['verano', 'lago', 'otono', 'nieve', 'desierto', 'costa'] as Theme[];
+function editorUI() {
+  const key = JSON.stringify(ed); if (key === edKey) return; edKey = key;
+  const st = (label: string, a: string, val: string) => `<span class="edrow"><b>${label}</b><button data-ed="${a}-">−</button><span>${val}</span><button data-ed="${a}+">+</button></span>`;
+  bottom.innerHTML = `<div class="body ed"><div class="info"><h3>Editor de niveles</h3><p>Toca un solar para cambiar su contenido (en venta → vacío → cada edificio).</p>
+    <div class="btns">${EKINDS.map(t => `<button data-ed="theme:${t}" class="${ed.theme === t ? 'alt' : ''}">${({ verano: '🌳', lago: '🏞️', otono: '🍂', nieve: '❄️', desierto: '🌵', costa: '🌴' } as Record<string, string>)[t]}</button>`).join('')}</div>
+    <div class="edgrid">${st('Renta', 'rent', fmt(ed.rent))}${st('Casas', 'ns', String(ed.nStars))}${st('Estrellas', 'st', String(ed.stars))}${st('Tiempo', 't', fmtTime(ed.deadline))}${st('Dinero', 'm', fmt(ed.money))}<span class="edrow"><button data-ed="vac" class="${ed.noEmpty ? 'alt' : ''}">${ed.noEmpty ? '☑' : '☐'} Sin solares vacíos</button></span></div>
+    <div class="btns"><button class="alt" data-ed="play">▶ Jugar</button><button data-ed="code">📋 Copiar código</button><button data-ed="load">📥 Cargar código</button><button class="bad" data-ed="exit">Salir</button></div></div></div>`;
+}
+function editorAct(a: string) {
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  if (a.startsWith('theme:')) { ed.theme = a.slice(6) as Theme; rebuildEditor(true); return; }
+  switch (a) {
+    case 'rent-': ed.rent = clamp(ed.rent - 2500, 2500, 500000); break; case 'rent+': ed.rent = clamp(ed.rent + 2500, 2500, 500000); break;
+    case 'ns-': ed.nStars = clamp(ed.nStars - 1, 1, 15); break; case 'ns+': ed.nStars = clamp(ed.nStars + 1, 1, 15); break;
+    case 'st-': ed.stars = clamp(ed.stars - 1, 1, 4); break; case 'st+': ed.stars = clamp(ed.stars + 1, 1, 4); break;
+    case 't-': ed.deadline = clamp(ed.deadline - 60, 120, 1800); break; case 't+': ed.deadline = clamp(ed.deadline + 60, 120, 1800); break;
+    case 'm-': ed.money = clamp(ed.money - 10000, 0, 5_000_000); break; case 'm+': ed.money = clamp(ed.money + 10000, 0, 5_000_000); break;
+    case 'vac': ed.noEmpty = !ed.noEmpty; break;
+    case 'play': startCustom(ed); return;
+    case 'code': { const code = btoa(unescape(encodeURIComponent(JSON.stringify(ed)))); navigator.clipboard?.writeText(code).then(() => say('Código del nivel copiado', false)).catch(() => window.prompt('Copia el código:', code)); if (!navigator.clipboard) window.prompt('Copia el código:', code); return; }
+    case 'load': { const code = window.prompt('Pega el código del nivel:'); if (!code) return; try { const d = JSON.parse(decodeURIComponent(escape(atob(code.trim())))) as EditorData; if (!Array.isArray(d.lots) || !d.theme) throw new Error('x'); ed = { ...defaultEditor(), ...d }; rebuildEditor(true); } catch { say('Código no válido'); } return; }
+    case 'exit': go('menu'); return;
+  }
+  edKey = '';
+}
+function restartCurrent() { if (g.mode === 'custom') startCustom(g.custom!); else if (g.mode === 'challenge') startChallenge(g.round ?? 0); else if (g.mode === 'creative') startCreative(g.theme ?? 'verano'); else startLevel(g.levelId, g.casual); }
 function resume() {
-  try { g = JSON.parse(localStorage.getItem(SAVE_KEY)!) as Game; lv = g.mode === 'challenge' ? makeChallenge(g.round ?? 0) : g.mode === 'creative' ? makeCreative(g.theme ?? 'verano') : makeLevel(g.levelId); } catch { return startLevel(0, false); }
+  try { g = JSON.parse(localStorage.getItem(SAVE_KEY)!) as Game; lv = g.mode === 'custom' ? editorLevel(g.custom!) : g.mode === 'challenge' ? makeChallenge(g.round ?? 0) : g.mode === 'creative' ? makeCreative(g.theme ?? 'verano') : makeLevel(g.levelId); } catch { return startLevel(0, false); }
   selected = null; paintLevelBg(); go('game'); layoutView(true); uiKey = ''; startMusic();
 }
 function exportSave() {
@@ -203,15 +238,15 @@ function importSave() {
 }
 function go(s: typeof screen) {
   screen = s; document.body.dataset.screen = s; overlay.style.display = 'none';
-  renderScreen(); requestAnimationFrame(() => layoutView(s === 'game'));
+  renderScreen(); requestAnimationFrame(() => layoutView(s === 'game' || s === 'editor'));
 }
 const sStars = (id: number) => progress.stars[id] ?? 0;
 function renderScreen() {
-  if (screen === 'game') { screenEl.style.display = 'none'; return; }
+  if (screen === 'game' || screen === 'editor') { screenEl.style.display = 'none'; return; }
   screenEl.style.display = 'flex';
   let h = '';
   if (screen === 'menu') h = `<div class="card menu"><h1>Construye<br>tu Pueblo</h1><p class="sub">Compra solares, construye, mejora, cobra rentas y cumple las metas antes de que acabe el tiempo.</p>
-    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button></div>`;
+    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="editor">Editor de niveles</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button></div>`;
   else if (screen === 'levels') {
     h = `<div class="card levels"><h2>${mode === 'campaign' ? 'Campaña' : 'Modo Casual (sin límite de tiempo)'}</h2>` + HOODS.map((hd, hi) => `<div class="hood ${hd.theme}"><b>${hd.name}</b><small>${hd.blurb}</small><div class="lvls">${Array.from({ length: LEVELS_PER_HOOD }, (_, j) => {
       const id = hi * LEVELS_PER_HOOD + j, locked = mode === 'campaign' && id > progress.unlocked, st = sStars(id);
@@ -256,6 +291,7 @@ screenEl.addEventListener('click', e => {
     case 'casual': mode = 'casual'; go('levels'); break;
     case 'challenge': startChallenge(0); break;
     case 'creative': go('creative'); break;
+    case 'editor': openEditor(); break;
     case 'help': go('help'); break;
     case 'ach': go('ach'); break;
     case 'options': prevScreen = 'menu'; go('options'); break;
@@ -308,13 +344,13 @@ function finish(win: boolean) {
     return;
   }
   let st = 0;
-  if (win && !g.casual) {
+  if (win && !g.casual && g.levelId >= 0 && !g.mode) {
     const left = 1 - g.elapsed / lv.deadline; st = left >= 0.5 ? 3 : left >= 0.25 ? 2 : 1;
     progress.stars[g.levelId] = Math.max(sStars(g.levelId), st); progress.unlocked = Math.max(progress.unlocked, Math.min(TOTAL_LEVELS - 1, g.levelId + 1)); saveProgress(); checkAch();
   }
   localStorage.removeItem(SAVE_KEY);
   overlay.style.display = 'flex';
-  const next = g.levelId + 1 < TOTAL_LEVELS;
+  const next = g.levelId >= 0 && !g.mode && g.levelId + 1 < TOTAL_LEVELS;
   overlay.innerHTML = `<div class="card"><h2>${win ? '¡Nivel completado!' : 'Se acabó el tiempo'}</h2>${win && !g.casual ? `<div class="bigstars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>` : ''}<p>${win ? `Ganancias: ${fmt(g.earned)}` : 'No lograste las metas a tiempo.'}</p>
     ${win && next ? '<button data-x="next">Siguiente nivel</button> ' : ''}<button class="alt" data-x="retry">${win ? 'Repetir' : 'Reintentar'}</button> <button class="alt" data-x="exit">Menú</button></div>`;
 }
@@ -397,6 +433,7 @@ let uiKey = '', topKey = '';
 const TABS: [Tab, string, string][] = [['money', 'Dinero y Metas', 'g'], ['workers', 'Trabajadores', 'y'], ['mats', 'Materiales', 'r'], ['plans', 'Planos', 'b']];
 const fmtTime = (s: number) => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 function ui() {
+  if (screen === 'editor') return editorUI();
   if (screen !== 'game') return;
   document.documentElement.style.setProperty('--toph', top.offsetHeight + 'px');
   const left = deadline() - g.elapsed, pct = g.casual ? 1 : Math.max(0, Math.min(1, left / lv.deadline));
@@ -462,7 +499,8 @@ top.addEventListener('click', e => {
   else if (b.dataset.top === 'goals') { document.body.classList.toggle('showgoals'); topKey = ''; requestAnimationFrame(() => { ui(); layoutView(); }); }
 });
 bottom.addEventListener('click', e => {
-  const b = (e.target as HTMLElement).closest('button'); if (!b) return; unlock();
+  const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+  if (b.dataset.ed) { unlock(); sfx('click'); editorAct(b.dataset.ed); return; } unlock();
   const d = b.dataset;
   if (d.tab) { tab = d.tab as Tab; selected = null; sfx('click'); }
   else if (d.close) { selected = null; sfx('click'); }
@@ -490,7 +528,7 @@ canvas.addEventListener('pointermove', e => {
   if (ptrs.size === 1) { view.ox += dx; view.oy += dy; clampCam(); }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinchD); pinchD = d; }
 });
-canvas.addEventListener('pointerup', e => { if (ptrs.size === 1 && moved < 10 && screen === 'game') tap(e.clientX, e.clientY); ptrs.delete(e.pointerId); });
+canvas.addEventListener('pointerup', e => { if (ptrs.size === 1 && moved < 10 && (screen === 'game' || screen === 'editor')) tap(e.clientX, e.clientY); ptrs.delete(e.pointerId); });
 canvas.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
 function zoomAt(sx: number, sy: number, f: number) {
@@ -500,6 +538,7 @@ function zoomAt(sx: number, sy: number, f: number) {
 function tap(sx: number, sy: number) {
   if (sy < view.y || sy > view.y + view.h || g.status !== 'play') return;
   const p = toWorld(sx, sy);
+  if (screen === 'editor') { const i = g.lots.findIndex(l => Math.abs(p.x - l.cx) < 78 && p.y > l.by - 135 && p.y < l.by + 26); if (i >= 0) { const cur = ed.lots[i], idx = CYCLE.indexOf(cur.state === 'edif' ? cur.kind! : cur.state), nx = CYCLE[(idx + 1) % CYCLE.length]; ed.lots[i] = nx === 'venta' || nx === 'propio' ? { state: nx } : { state: 'edif', kind: nx, stars: cur.stars ?? 1 }; sfx('click'); rebuildEditor(false); } return; }
   for (const l of g.lots) if (l.coin > 0 && Math.hypot(p.x - (l.cx + 82), p.y - (l.by - 20)) < 28) {
     g.money += l.coin; g.earned += l.coin; g.tut.coin++; progress.stats.coins++; progress.stats.earned += l.coin; checkAch(); floats.push({ x: l.cx + 82, y: l.by - 40, txt: '+' + fmt(l.coin), t: 1.2 }); l.coin = 0; uiKey = ''; sfx('coin'); return;
   }

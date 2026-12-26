@@ -24,7 +24,7 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 | 12 Guardado | ✅ | Autoguardado, progreso, exportar/importar |
 | 13 Calidad y balance | 🟡 | Humo en 4 formatos, audio, rendimiento (~59 fps peor caso), bot rápido y bot "humano" ganan 35/35; falta playtest humano e iPad real |
 | 14 Lanzamiento v1.0 | ⬜ | Fusionar a `main` y activar Pages |
-| 15 Expansión | 🟡 | ✅ Desafío infinito, Modo Creativo, parque y fuente; ⬜ editor de niveles, más barrios |
+| 15 Expansión | ✅ | Desafío infinito, Modo Creativo, editor de niveles con códigos, parque y fuente (más barrios: futuro) |
 
 ## 0. Resumen de investigación
 

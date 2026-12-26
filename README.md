@@ -2,7 +2,7 @@
 
 Juego web de estrategia y gestión inmobiliaria en tiempo real. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj. Todo el arte, el sonido y los niveles son **originales** (dibujados y sintetizados por código); el juego toma como base las mecánicas del género de gestión/construcción.
 
-- 35 niveles en 7 barrios (campaña), Modo Casual, Desafío infinito y Modo Creativo
+- 35 niveles en 7 barrios (campaña), Modo Casual, Desafío infinito, Modo Creativo y editor de niveles
 - 11 tipos de construcción: cabaña, rancho, colonial, tudor, mansión, castillo, taller, aserradero, banco, parque y fuente
 - Reparaciones, inspecciones, auge inmobiliario, logros y guardado automático
 - Solo en español, sin modo online; funciona en escritorio, móvil y tablet (táctil)

@@ -79,3 +79,22 @@ export function makeCreative(theme: Theme): Level {
   for (let i = 0; i < 15; i++) { const row = Math.floor(i / 5), col = i % 5; lots.push({ cx: 110 + col * 200 + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4), state: 'propio' }); }
   return { id: -1, hood: 0, hoodName: 'Creativo', name: 'Modo Creativo', theme, mult: 1, cols: 5, deadline: 0, money: 9_999_999, materials: 99999, workers: 8, blueprints: [...ALL_KINDS], goals: [], lots };
 }
+
+/** Datos de un nivel creado en el editor (serializable como código de texto). */
+export interface EditorData {
+  theme: Theme; lots: { state: 'venta' | 'propio' | 'edif'; kind?: Kind; stars?: number }[];
+  rent: number; nStars: number; stars: number; noEmpty: boolean; deadline: number; money: number;
+}
+export const defaultEditor = (): EditorData => ({
+  theme: 'verano', rent: 8000, nStars: 2, stars: 2, noEmpty: false, deadline: 600, money: 40000,
+  lots: Array.from({ length: 15 }, (_, i) => (i % 5 === 0 ? { state: 'edif' as const, kind: 'rancho' as Kind, stars: 1 } : i % 3 === 0 ? { state: 'propio' as const } : { state: 'venta' as const })),
+});
+export function editorLevel(d: EditorData): Level {
+  const R = rng(9), lots: Level['lots'] = d.lots.slice(0, 15).map((s, i) => {
+    const row = Math.floor(i / 5), col = i % 5;
+    return { cx: 110 + col * 200 + (row % 2) * 16, by: ROW_Y[row] + (col % 2) * 4, v: Math.floor(R() * 4), state: s.state, kind: s.kind, stars: s.stars };
+  });
+  const goals: Goal[] = [{ t: 'stars', n: d.nStars, stars: d.stars }, { t: 'rent', n: d.rent }];
+  if (d.noEmpty) goals.push({ t: 'noEmpty' });
+  return { id: -2, hood: 0, hoodName: 'Editor', name: 'Nivel personalizado', theme: d.theme, mult: 1, cols: 5, deadline: d.deadline, money: d.money, materials: 800, workers: 3, blueprints: [...ALL_KINDS], goals, lots };
+}
