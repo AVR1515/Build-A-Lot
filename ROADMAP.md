@@ -173,4 +173,4 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 - ✅ Capataz que avisa cuando no hay trabajadores libres suficientes.
 - ✅ Medidor «Cobrando renta…» (renta actual / potencial) y entrega de materiales con barra de progreso (más rápida con Aserradero).
 - ✅ Venta con cartel «SE VENDE» que tarda 7 s en concretarse (sin renta mientras tanto).
-- ✅ Flechas amarillas del tutorial (solares, botones, monedas). ⬜ Panel de construcción con selector de 6 casas y sus estadísticas.
+- ✅ Flechas amarillas del tutorial (solares, botones, monedas). ✅ Panel de construcción con selector de edificios y estadísticas (renta, materiales, trabajadores, valor, tiempo).

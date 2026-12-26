@@ -495,7 +495,7 @@ function ui() {
       <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
       <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl">${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">Renta: ${fmt(rentTotal())}${boosted() ? ' 🔥x2' : ''}</span></div>`;
   }
-  const key = JSON.stringify([!!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
+  const key = JSON.stringify([buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
   let body = '';
@@ -512,7 +512,7 @@ function ui() {
 function lotBody(l: Lot): string {
   const close = `<button class="x" data-close="1">✕</button>`;
   if (l.state === 'venta') return `<div class="info">${close}<h3>Solar en venta</h3><p>Compra este solar para construir en él.</p><div class="btns"><button data-do="buy">Comprar ${fmt(land())}</button></div></div>`;
-  if (l.state === 'propio') return `<div class="info">${close}<h3>Solar vacío</h3><p>Elige qué construir (las casas grandes necesitan varios trabajadores libres 👷 y materiales):</p><div class="plans">${g.blueprints.map(k => `<button data-do="build:${k}">${BASE[k].name}<br><small>${fmt(cost(k))} · ${BASE[k].mat}🪵 · 👷${crew(k)}</small></button>`).join('')}</div></div>`;
+  if (l.state === 'propio') return constructPanel(close);
   if (l.state === 'obra') return `<div class="info">${close}<h3>${l.job?.type === 'upgrade' ? 'Mejorando' : l.job?.type === 'repair' ? 'Reparando' : 'Construyendo'} ${BASE[l.kind!].name}…</h3><div class="pb"><i id="pbar"></i></div></div>`;
   const k = BASE[l.kind!], house = isHouse(l.kind!);
   if (l.selling) return `<div class="info">${close}<h3>Vendiendo ${k.name}…</h3><p>Cartel «SE VENDE» puesto. Recibirás <b>${fmt(sellPrice(l))}</b> cuando se concrete la venta.</p><div class="meter"><i id="sellbar"></i></div></div>`;
@@ -527,6 +527,27 @@ function lotBody(l: Lot): string {
   if (house && l.insp) h += `<span class="badge">✅ Inspeccionada</span>`;
   if (house && !l.issue && l.stars < 4) { const c = upCost(l); h += `<button data-do="upgrade">Mejorar<br><small>${fmt(c.money)} · ${c.mat}🪵${l.stars === 3 ? ' (con permiso)' : ''}</small></button>`; }
   return h + `<button class="bad" data-do="sell">${sellArm === l.id ? '¿Confirmar?' : 'Vender'}<br><small>${fmt(sellPrice(l))}</small></button></div></div>`;
+}
+// ---------- panel de construcción: selector de edificios con estadísticas ----------
+let buildSel: Kind | null = null;
+const THUMBS = new Map<string, string>();
+function kindThumb(k: Kind): string {
+  const key = k + '|' + lv.theme; let u = THUMBS.get(key); if (u) return u;
+  const cv = document.createElement('canvas'); cv.width = 96; cv.height = 84; const c = cv.getContext('2d')!;
+  c.fillStyle = '#b9dcef'; c.fillRect(0, 0, 96, 84); c.fillStyle = '#74a346'; c.fillRect(0, 60, 96, 24);
+  c.save(); c.translate(44, 72); c.scale(0.42, 0.42); drawBuilding(c, k, 0, 0, 0); c.restore();
+  u = cv.toDataURL(); THUMBS.set(key, u); return u;
+}
+function constructPanel(close: string): string {
+  const kinds = ALL_KINDS.filter(k => k !== 'parque' || true);
+  const owned = g.blueprints;
+  if (!buildSel || !kinds.includes(buildSel)) buildSel = owned[0] ?? kinds[0];
+  const k = buildSel, own = owned.includes(k), b = BASE[k], inv = land() + cost(k);
+  const isH = isHouse(k), enough = free() >= crew(k);
+  const stats = `<div class="cstats"><div>${isH ? `💵 Renta: <b>${fmt(Math.round(inv * 0.05))}</b>/ciclo` : '🏛️ Edificio especial'}</div><div>🪵 Materiales: <b>${b.mat}</b></div><div>👷 Trabajadores: <b class="${enough ? '' : 'warn'}">${crew(k)}</b></div><div>🏠 Valor: <b>${fmt(inv)}</b> · ⏱ ${Math.round(buildTime(b.time))} s</div></div>`;
+  const sel = kinds.map(x => `<button class="ksel ${x === k ? 'on' : ''} ${owned.includes(x) ? '' : 'lock'}" data-sel="${x}" title="${BASE[x].name}"><img src="${kindThumb(x)}" alt=""><small>${BASE[x].name}${owned.includes(x) ? '' : ' 🔒'}</small></button>`).join('');
+  const action = own ? `<button data-do="build:${k}">🔨 Construir<br><small>${fmt(cost(k))}</small></button>` : `<button class="alt" data-bp="${k}">📜 Comprar plano<br><small>${fmt(bpCost(k))}</small></button>`;
+  return `<div class="info cpanel">${close}<h3>Construir en solar vacío: ${b.name}</h3><div class="crow"><img class="cthumb" src="${kindThumb(k)}" alt="">${stats}<div class="cact">${action}</div></div><div class="ksels">${sel}</div></div>`;
 }
 function drawThumb() {
   const t = document.getElementById('thumb') as HTMLCanvasElement | null; if (!t) return;
@@ -589,6 +610,7 @@ bottom.addEventListener('click', e => {
   else if (d.close) { selected = null; sfx('click'); }
   else if (d.hire) { const n = +d.hire; if (g.workers + n > 8) say('Máximo 8 trabajadores'); else if (spend(hireCost(n))) { g.workers += n; sfx('buy'); } }
   else if (d.mat) { const n = +d.mat; if (g.delivery) say('Ya hay un pedido en camino'); else if (spend(n * matPrice())) { const tt = has('aserradero') ? 4 : 8; g.delivery = { n: n * 50, t: tt + n, total: tt + n }; sfx('buy'); } }
+  else if (d.sel) { buildSel = d.sel as Kind; sfx('click'); uiKey = ''; }
   else if (d.bp) { const k = d.bp as Kind; if (!g.blueprints.includes(k) && spend(bpCost(k))) { g.blueprints.push(k); sfx('buy'); } }
   else if (d.do && selected) {
     const [a, k] = d.do.split(':');
