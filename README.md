@@ -1,1 +1,39 @@
-# Build-A-Lot
+# Construye tu Pueblo
+
+Juego web de estrategia y gestión inmobiliaria en tiempo real. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj. Todo el arte, el sonido y los niveles son **originales** (dibujados y sintetizados por código); el juego toma como base las mecánicas del género de gestión/construcción.
+
+- 35 niveles en 7 barrios (campaña) + Modo Casual sin límite de tiempo
+- 9 tipos de construcción: cabaña, rancho, colonial, tudor, mansión, castillo, taller, aserradero y banco
+- Reparaciones, inspecciones, auge inmobiliario, logros y guardado automático
+- Solo en español, sin modo online; funciona en escritorio, móvil y tablet (táctil)
+- Instalable como app y jugable sin conexión (PWA)
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev        # servidor local
+npm run build      # compila a dist/
+npm run preview    # sirve dist/ en localhost:4173
+```
+
+### Pruebas
+Requieren Playwright con Chromium instalado y el juego servido con `npm run preview`.
+```bash
+npm run test:smoke   # recorre menús y niveles en iPad / móvil / escritorio
+npm run test:bot     # un bot juega los 35 niveles para comprobar que son ganables (balance)
+```
+
+## Publicar en GitHub Pages
+1. Sube el repositorio a GitHub con el código en la rama `main`.
+2. En **Settings → Pages**, elige **Source: GitHub Actions**.
+3. Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila y publica `dist/`.
+
+El proyecto usa rutas relativas (`base: './'`), así que funciona en `https://usuario.github.io/repositorio/`.
+
+## Estructura
+- `src/art.ts` — arte procedural: casas, edificios, terreno, personajes
+- `src/levels.ts` — barrios y generación de los 35 niveles
+- `src/audio.ts` — efectos y música sintetizados con Web Audio
+- `src/main.ts` — reglas, interfaz, menús, progreso y logros
+- `public/` — manifest, icono y service worker

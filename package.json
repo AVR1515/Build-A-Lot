@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:smoke": "NODE_PATH=$(npm root -g) node tests/smoke.cjs",
+    "test:bot": "NODE_PATH=$(npm root -g) node tests/bot.cjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

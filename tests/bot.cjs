@@ -1,0 +1,66 @@
+// Bot de balance: juega cada nivel con una estrategia voraz y reporta si es ganable y en cuánto tiempo.
+// Uso: npm run build && npx vite preview --port 4173 & NODE_PATH=$(npm root -g) node tests/bot.cjs [primerNivel] [ultimoNivel]
+const { chromium } = require('playwright');
+const URL = process.env.URL || 'http://localhost:4173/';
+function runBot(id) {
+  const G = window.__game, A = G.api;
+  G.start(id, false);
+  const HOUSES = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo'];
+  const isHouse = k => HOUSES.includes(k);
+  const step = () => {
+    const g = A.g(), lv = A.lv();
+    for (const l of g.lots) if (l.coin > 0) { g.money += l.coin; g.earned += l.coin; l.coin = 0; }
+    for (const l of g.lots) if (l.issue && !l.job && A.free() > 0 && g.money >= A.repairCost(l)) A.act.repair(l);
+    if (A.free() === 0 && g.workers < 5 && g.money > A.hireCost(1) * 2.5) { g.money -= A.hireCost(1); g.workers++; }
+    if (g.materials < 320 && g.money > A.matPrice() * 5) { g.money -= 2 * A.matPrice(); g.materials += 100; }
+    const buildOn = (l, k) => { if (!g.blueprints.includes(k)) { if (g.money > A.bpCost(k) + A.cost(k)) { g.money -= A.bpCost(k); g.blueprints.push(k); } else return false; } if (A.free() > 0 && g.money >= A.cost(k) && g.materials >= A.BASE[k].mat) { A.act.build(l, k); return true; } return false; };
+    const spot = () => g.lots.find(l => l.state === 'propio') || g.lots.find(l => l.state === 'venta');
+    const prep = l => { if (l.state === 'venta' && g.money >= A.land()) A.act.buy(l); return l.state === 'propio'; };
+    let reserved = null;
+    // 1) metas de edificio
+    for (const goal of lv.goals) if (goal.t === 'count' && !A.goalOk(goal)) {
+      const inProg = g.lots.filter(l => l.kind === goal.kind).length; if (inProg >= goal.n) continue;
+      const need = g.blueprints.includes(goal.kind) ? A.cost(goal.kind) : A.bpCost(goal.kind) + A.cost(goal.kind);
+      let l = spot();
+      if (!l && g.money < need * 0.9) continue; // espera a juntar dinero antes de vender nada
+      if (!l) { // sin sitio: vende la casa de menor valor para hacer espacio
+        const v = g.lots.filter(x => x.state === 'edif' && isHouse(x.kind) && !x.job).sort((a, b) => a.invested - b.invested)[0];
+        if (v) { A.act.sell(v); l = v; }
+      }
+      if (l && prep(l)) { if (!buildOn(l, goal.kind)) reserved = l; }
+    }
+    // 2) rellenar solares con la mejor casa asequible
+    const owned = g.blueprints.filter(isHouse).sort((a, b) => A.cost(b) - A.cost(a));
+    for (const l of g.lots) {
+      if (l === reserved) continue;
+      if (l.state === 'venta') prep(l);
+      if (l.state === 'propio') { const k = owned.find(k => A.cost(k) <= g.money * 0.55 && A.BASE[k].mat <= g.materials) || owned[owned.length - 1]; if (k) buildOn(l, k); }
+    }
+    // 3) estrellas
+    const sg = lv.goals.find(x => x.t === 'stars');
+    const ups = g.lots.filter(l => l.state === 'edif' && isHouse(l.kind) && !l.issue && l.stars < 4).sort((a, b) => b.stars - a.stars);
+    for (const l of ups) {
+      const need = sg && l.stars < sg.stars; const c = A.upCost(l);
+      if ((need || g.money > c.money * 3) && A.free() > 0 && g.money >= c.money && g.materials >= c.mat) A.act.upgrade(l);
+    }
+  };
+  let t = 0; const max = A.lv().deadline;
+  while (A.g().status === 'play' && t < max + 5) { step(); G.sim(1); t++; }
+  const g = A.g();
+  return { id, status: g.status, t: Math.round(g.elapsed), deadline: max, money: Math.round(g.money), rent: A.rentTotal() };
+}
+(async () => {
+  const from = +(process.argv[2] ?? 0), to = +(process.argv[3] ?? 34);
+  const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForTimeout(500);
+  let wins = 0;
+  for (let i = from; i <= to; i++) {
+    const r = await p.evaluate(runBot, i);
+    const pct = Math.round(100 * r.t / r.deadline);
+    if (r.status === 'won') wins++;
+    console.log(`Nivel ${String(i + 1).padStart(2)}: ${r.status === 'won' ? 'GANA ' : 'PIERDE'} t=${r.t}/${r.deadline}s (${pct}%) dinero=${r.money} renta=${r.rent}`);
+  }
+  console.log(`\n${wins}/${to - from + 1} ganados por el bot`, errs.length ? 'ERRORES: ' + errs.join('|') : 'sin errores de JS');
+  await b.close();
+})();

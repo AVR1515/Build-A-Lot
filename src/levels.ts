@@ -16,10 +16,13 @@ export interface Level {
 export const HOODS: { name: string; theme: Theme; mult: number; blurb: string }[] = [
   { name: 'Valle Verde', theme: 'verano', mult: 1, blurb: 'Un pueblo tranquilo para empezar.' },
   { name: 'Lago Sereno', theme: 'lago', mult: 1.5, blurb: 'Casas junto al agua. Más caras.' },
-  { name: 'Bosque Otoño', theme: 'otono', mult: 2.2, blurb: 'Hojas, rentas altas y plazos justos.' },
-  { name: 'Cumbre Nevada', theme: 'nieve', mult: 3.2, blurb: 'El reto final: castillos en la nieve.' },
+  { name: 'Bosque Otoño', theme: 'otono', mult: 2.1, blurb: 'Hojas, rentas altas y plazos justos.' },
+  { name: 'Cumbre Nevada', theme: 'nieve', mult: 2.9, blurb: 'Techos nevados y mansiones.' },
+  { name: 'Mesa Dorada', theme: 'desierto', mult: 3.6, blurb: 'Cactus, sol y casas de barro caras.' },
+  { name: 'Bahía Sol', theme: 'costa', mult: 4.5, blurb: 'Palmeras frente al mar.' },
+  { name: 'Ciudad Jardín', theme: 'verano', mult: 5.6, blurb: 'El gran reto: castillos por todas partes.' },
 ];
-export const LEVELS_PER_HOOD = 4;
+export const LEVELS_PER_HOOD = 5;
 export const TOTAL_LEVELS = HOODS.length * LEVELS_PER_HOOD;
 
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -28,11 +31,12 @@ const HOUSE_POOL: Kind[] = ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 
 export function makeLevel(id: number): Level {
   const hood = Math.floor(id / LEVELS_PER_HOOD), j = id % LEVELS_PER_HOOD, H = HOODS[hood];
   const R = rng(1000 + id * 77);
-  const cols = id < 5 ? 4 : 5;
+  const cols = id < 11 ? 4 : 5;
   const owned: Kind[] = ['cabana', 'rancho', 'taller'];
   if (hood >= 1) owned.push('colonial', 'aserradero');
   if (hood >= 2) owned.push('tudor', 'banco');
-  if (hood >= 3) owned.push('mansion', 'castillo');
+  if (hood >= 3) owned.push('mansion');
+  if (hood >= 4) owned.push('castillo');
   const bHouses = owned.filter(k => isHouse(k));
   const round = (n: number, s = 500) => Math.round(n / s) * s;
 
@@ -48,17 +52,16 @@ export function makeLevel(id: number): Level {
   if (lots.filter(l => l.state === 'venta').length < 2) { lots[1].state = 'venta'; lots[1].kind = undefined; lots[total - 2].state = 'venta'; lots[total - 2].kind = undefined; }
 
   const goals: Goal[] = [];
-  const nStars = Math.min(2 + Math.floor(id / 2), Math.floor(total * 0.5));
-  goals.push({ t: 'stars', n: nStars, stars: 2 + (id >= 8 ? 1 : 0) + (id >= 13 ? 1 : 0) });
-  const special: (Kind | null)[] = ['taller', 'aserradero', 'banco', id >= 7 ? 'mansion' : null];
-  const sp = special[j] ?? 'taller';
-  goals.push({ t: 'count', kind: sp, n: 1 + (id >= 11 && sp === 'mansion' ? 1 : 0) });
+  const nStars = Math.min(2 + Math.floor(id / 3), Math.floor(total * 0.5));
+  goals.push({ t: 'stars', n: nStars, stars: 2 + (id >= 12 ? 1 : 0) + (id >= 24 ? 1 : 0) });
+  const special: Kind[] = ['taller', 'aserradero', 'banco', hood >= 3 ? 'mansion' : 'colonial', hood >= 4 ? 'castillo' : 'tudor'];
+  goals.push({ t: 'count', kind: special[j], n: 1 + (id >= 26 && j >= 3 ? 1 : 0) });
   if (id >= 2) goals.push({ t: 'noEmpty' });
-  goals.push({ t: 'rent', n: round(7000 * H.mult * (1 + id * 0.1)) });
+  goals.push({ t: 'rent', n: round(7000 * H.mult * (1 + id * 0.05)) });
 
   return {
     id, hood, hoodName: H.name, name: `${H.name} · Nivel ${j + 1}`, theme: H.theme, mult: H.mult,
-    cols, deadline: 720 + 25 * id, money: round(30000 * H.mult, 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
+    cols, deadline: id < 5 ? 720 + 18 * id : 640 - 4 * (id - 5) + (j === 0 ? 120 : 0), money: round(30000 * H.mult * (j === 0 && id >= 5 ? 1.5 : 1), 1000), materials: Math.round(250 * Math.sqrt(H.mult)), workers: 2 + (hood >= 2 ? 1 : 0),
     blueprints: owned, goals, lots,
   };
 }
