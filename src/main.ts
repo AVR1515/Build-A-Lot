@@ -261,27 +261,25 @@ function paintLevelBg() {
 }
 const view = { s: 1, ox: 0, oy: 0, fit: 1, x: 0, y: 0, w: 0, h: 0 };
 let W = 0, H = 0, dpr = 1;
-function drawSkyline() {
-  const cv = document.getElementById('skyline') as HTMLCanvasElement | null; if (!cv) return;
-  const c = cv.getContext('2d')!; c.clearRect(0, 0, cv.width, cv.height);
-  const prev = lv.theme; setTheme('verano'); setNight(0);
-  // sol y nubes
-  const sun = c.createRadialGradient(840, 120, 8, 840, 120, 150); sun.addColorStop(0, '#fff7c2'); sun.addColorStop(0.35, '#ffe27a88'); sun.addColorStop(1, '#ffe27a00'); c.fillStyle = sun; c.fillRect(600, -40, 440, 320);
-  // grúa
-  c.save(); c.translate(600, 470); c.strokeStyle = '#2a1708'; c.lineJoin = 'round'; c.lineCap = 'round';
-  c.fillStyle = '#f7bd2a'; c.lineWidth = 7; c.beginPath(); c.rect(-12, -360, 24, 360); c.fill(); c.stroke();
-  c.lineWidth = 3.5; c.beginPath(); for (let y = 0; y < 360; y += 36) { c.moveTo(-12, -y); c.lineTo(12, -y - 36); c.moveTo(12, -y); c.lineTo(-12, -y - 36); } c.stroke();
-  c.lineWidth = 7; c.beginPath(); c.rect(-200, -400, 430, 26); c.fill(); c.stroke();
-  c.lineWidth = 3.5; c.beginPath(); for (let x = -190; x < 220; x += 40) { c.moveTo(x, -374); c.lineTo(x + 20, -400); c.lineTo(x + 40, -374); } c.stroke();
-  c.fillStyle = '#6a6a72'; c.lineWidth = 6; c.beginPath(); c.rect(-200, -374, 46, 26); c.fill(); c.stroke();
-  c.fillStyle = '#e8553f'; c.beginPath(); c.moveTo(-14, -400); c.lineTo(0, -430); c.lineTo(14, -400); c.closePath(); c.fill(); c.stroke();
-  c.lineWidth = 4; c.beginPath(); c.moveTo(196, -374); c.lineTo(196, -290); c.stroke();
-  c.fillStyle = '#e8553f'; c.lineWidth = 5; c.beginPath(); c.rect(178, -290, 36, 26); c.fill(); c.stroke();
-  c.restore();
-  // edificios del propio juego, de menor a mayor
-  const row: [Kind, number, number, number][] = [['rancho', 1, 110, 1.7], ['colonial', 2, 320, 1.7], ['tudor', 3, 560, 1.8], ['finca', 4, 790, 1.7], ['castillo', 5, 960, 1.15]];
-  for (const [k, s, x, sc] of row) { c.save(); c.translate(x, 480); c.scale(sc, sc); drawBuilding(c, k, s, 0, palOf(k)); c.restore(); }
+const MENU_MODES: Record<string, { n: string; d: string; c: string }> = {};
+const MODE_KEYS = ['campaign', 'casual', 'challenge', 'creative', 'editor'] as const;
+let menuMode: typeof MODE_KEYS[number] = 'campaign'; let showIdx = 4;
+const TIPS = ['Mejora las casas con pintura, suelo, baño y cortinas: cada mejora sube la renta.', 'Toca las monedas junto a cada casa para cobrar la renta.', 'Contrata más trabajadores para construir varias casas a la vez.', 'Los solares premier rentan un 25% más, pero cuestan más.', 'Un aserradero reduce el precio de los materiales a la mitad.', 'Vende una casa débil y construye una mejor en su lugar.'];
+Object.assign(MENU_MODES, { campaign: { n: 'CAMPAÑA', d: '35 niveles en 8 barrios con metas y tiempo.', c: '#3aa24a' }, casual: { n: 'CASUAL', d: 'Las mismas metas, sin límite de tiempo.', c: '#3a82d6' }, challenge: { n: 'DESAFÍO', d: 'Rondas infinitas cada vez más difíciles.', c: '#c0392b' }, creative: { n: 'CREATIVO', d: 'Dinero ilimitado para construir sin límites.', c: '#8a3ad6' }, editor: { n: 'EDITOR', d: 'Diseña tus propios niveles y juégalos.', c: '#d9822b' } });
+const SHOW: [Kind, number][] = [['rancho', 1], ['colonial', 2], ['tudor', 3], ['finca', 4], ['mansion', 5], ['castillo', 5]];
+function drawShow() {
+  const cv = document.getElementById('show') as HTMLCanvasElement | null; if (!cv) return;
+  const c = cv.getContext('2d')!, [k, s] = SHOW[showIdx], B = BASE[k], prev = lv.theme;
+  c.clearRect(0, 0, cv.width, cv.height); setTheme('verano'); setNight(0);
+  // plataforma con anillos
+  const cx = 360, cy = 420;
+  for (const [rx, ry, col, w] of [[300, 78, '#4fb0f0', 6], [236, 58, '#2f86c0', 4]] as [number, number, string, number][]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.stroke(); }
+  const gl = c.createRadialGradient(cx, cy, 10, cx, cy, 260); gl.addColorStop(0, '#9fe0ff55'); gl.addColorStop(1, '#9fe0ff00'); c.fillStyle = gl; c.beginPath(); c.ellipse(cx, cy, 300, 78, 0, 0, 7); c.fill();
+  c.setLineDash([14, 12]); c.strokeStyle = '#ffd34a'; c.lineWidth = 3; c.beginPath(); c.ellipse(cx, cy, 190, 44, 0, 0, 7); c.stroke(); c.setLineDash([]);
+  c.save(); c.translate(cx, cy + 16); c.scale(1.9, 1.9); drawBuilding(c, k, s, 0, palOf(k)); c.restore();
   setTheme(prev);
+  const n = document.getElementById('shname'), sb = document.getElementById('shsub');
+  if (n) n.textContent = B.name.toUpperCase(); if (sb) sb.textContent = `Renta ${fmt(B.rent)}/ciclo · Valor ${fmt(B.value)} · ${B.crew} trabajador${B.crew > 1 ? 'es' : ''}`;
 }
 
 function measureGap() { const a = document.getElementById('probe')?.getBoundingClientRect().height ?? 0, b = document.getElementById('probe2')?.getBoundingClientRect().height ?? 0; const gap = Math.max(0, Math.min(120, Math.round(a - b))); document.documentElement.style.setProperty('--gap', gap + 'px'); }
@@ -398,13 +396,28 @@ function renderScreen() {
   let h = '';
   if (screen === 'menu') {
     const totStars = progress.stars.reduce((a, b) => a + (b || 0), 0), done = progress.stars.filter(Boolean).length;
-    const tile = (m: string, ico: string, label: string, sub: string, cls = '') => `<button class="tile ${cls}" data-m="${m}"><i>${ico}</i><span><b>${label}</b><small>${sub}</small></span></button>`;
-    h = `<div class="title"><div class="logo"><canvas class="skyline" id="skyline" width="1040" height="520"></canvas>
-      <h1><span class="l1">BUILD</span><span class="l2">a</span><span class="l1">TOWN</span></h1><p class="tag">Compra solares · construye · cobra rentas</p>
-      <div class="chips"><span class="chip">🏘️ ${done}/${TOTAL_LEVELS} niveles</span><span class="chip">⭐ ${totStars}/${TOTAL_LEVELS * 3}</span><span class="chip">🏆 ${progress.ach.length}/${ACH.length}</span></div></div>
-      <div class="menucol">${hasSave() ? '<button class="play" data-m="continue"><i>▶</i><span><b>CONTINUAR</b><small>Sigue tu partida</small></span></button>' : '<button class="play" data-m="campaign"><i>▶</i><span><b>JUGAR</b><small>Campaña · 35 niveles</small></span></button>'}
-        <div class="tiles">${hasSave() ? tile('campaign', '🏘️', 'Campaña', '35 niveles', 't-green') : ''}${tile('casual', '☀️', 'Casual', 'Sin tiempo', 't-blue')}${tile('challenge', '♾️', 'Desafío', progress.best ? `Mejor: ${progress.best}` : 'Rondas infinitas', 't-red')}${tile('creative', '🎨', 'Creativo', 'Sin límites', 't-purple')}${tile('editor', '🛠️', 'Editor', 'Crea niveles', 't-orange')}${tile('ach', '🏆', 'Logros', `${progress.ach.length}/${ACH.length}`, 't-gold')}${tile('help', '❓', 'Cómo jugar', 'Guía rápida', 't-teal')}</div>
-        <div class="mrow2"><button class="round" data-m="options" title="Opciones">⚙️</button>${canInstall() ? '<button class="round inst" data-m="install" title="Instalar la app">📲<small>Instalar</small></button>' : ''}</div></div></div>`;
+    const ring = (pct: number, col: string, big: string, small: string) => { const r = 44, C = 2 * Math.PI * r; return `<div class="rcard"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="rbg"/><circle cx="55" cy="55" r="${r}" class="rfg" stroke="${col}" stroke-dasharray="${(C * Math.min(1, pct)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="62" text-anchor="middle">${big}</text></svg><small>${small}</small></div>`; };
+    const mdef = MENU_MODES[menuMode], nextId = Math.min(progress.unlocked, TOTAL_LEVELS - 1), nl = makeLevel(nextId), playM = menuMode === 'campaign' && hasSave() ? 'continue' : menuMode;
+    h = `<div class="hub">
+      <header class="hubtop"><div class="brand"><b>BUILD</b><i>a</i><b>TOWN</b></div>
+        <nav class="hnav"><button class="on" data-m="home">JUGAR</button><button data-m="campaign">CAMPAÑA</button><button data-m="ach">LOGROS</button><button data-m="help">AYUDA</button><button data-m="options">AJUSTES</button></nav>
+        <div class="hstat"><span class="hchip">⭐ ${totStars}</span>${canInstall() ? '<button class="hbtn inst" data-m="install">📲 Instalar</button>' : ''}</div></header>
+      <div class="hubmain">
+        <section class="hl">
+          <div class="panel"><div class="ph"><span>MISIÓN ACTUAL</span><em>Nivel ${nextId + 1}</em></div><h3>${HOODS[hoodOf(nextId)].name}</h3>
+            <ul class="mg">${nl.goals.slice(0, 3).map(x => '<li>' + goalText(x) + '</li>').join('')}</ul></div>
+          <div class="panel tip"><div class="ph"><span>CONSEJO</span></div><p>${TIPS[(done + totStars) % TIPS.length]}</p></div>
+          <div class="panel mode" style="--mc:${mdef.c}"><small>MODO DE JUEGO</small><h2>${mdef.n}</h2><p>${mdef.d}</p><span class="best">${menuMode === 'challenge' && progress.best ? 'Mejor: ronda ' + progress.best : menuMode === 'campaign' ? done + '/' + TOTAL_LEVELS + ' niveles' : '&nbsp;'}</span>
+            <button class="hbtn blue" data-m="mode">CAMBIAR MODO</button></div>
+          <button class="bigplay" data-m="${playM}"><span>${playM === 'continue' ? 'CONTINUAR' : 'JUGAR'}</span></button>
+        </section>
+        <section class="hc"><div class="spot"><canvas id="show" width="720" height="560"></canvas></div>
+          <button class="arr l" data-sh="-1">◀</button><button class="arr r" data-sh="1">▶</button>
+          <div class="showname"><b id="shname"></b><small id="shsub"></small></div></section>
+        <section class="hr">${ring(done / TOTAL_LEVELS, '#5fd35f', done + '/' + TOTAL_LEVELS, 'NIVELES')}${ring(totStars / (TOTAL_LEVELS * 3), '#ffc933', totStars + '', 'ESTRELLAS')}${ring(progress.ach.length / ACH.length, '#4fb0f0', progress.ach.length + '/' + ACH.length, 'LOGROS')}</section>
+      </div>
+      <footer class="hubbot"><button class="hbtn" data-m="creative">🎨 Creativo</button><button class="hbtn" data-m="editor">🛠️ Editor</button><button class="hbtn" data-m="casual">☀️ Casual</button><button class="hbtn org" data-m="challenge">♾️ Desafío</button><span class="ver">Build a Town</span></footer>
+    </div>`;
   }
   else if (screen === 'levels') {
     const totStars = progress.stars.reduce((a, b) => a + (b || 0), 0);
@@ -431,13 +444,14 @@ function renderScreen() {
     <button class="bad" data-o="reset">Borrar progreso</button><button class="alt" data-m="${prevScreen}">← Volver</button></div>`;
   else if (screen === 'pause') h = `<div class="card"><h2>Pausa</h2><button data-m="resumeGame">Reanudar</button><button data-m="restart">Reiniciar nivel</button><button data-o="music">Música: ${settings.music ? 'Sí' : 'No'}</button><button data-o="sfx">Efectos: ${settings.sfx ? 'Sí' : 'No'}</button><button class="alt" data-m="exit">Salir al menú</button></div>`;
   screenEl.innerHTML = h;
-  if (screen === 'menu') drawSkyline();
+  if (screen === 'menu') drawShow();
 }
 let prevScreen: 'menu' | 'pause' = 'menu';
 screenEl.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   unlock(); sfx('click'); const d = b.dataset;
-  if (d.th) startCreative(d.th as Theme);
+  if (d.sh) { showIdx = (showIdx + +d.sh + SHOW.length) % SHOW.length; drawShow(); }
+  else if (d.th) startCreative(d.th as Theme);
   else if (d.lv) startLevel(+d.lv, mode === 'casual');
   else if (d.o === 'music') { setMusic(!settings.music); progress.music = settings.music; saveProgress(); renderScreen(); }
   else if (d.o === 'vol-' || d.o === 'vol+') { setVolume(settings.vol + (d.o === 'vol+' ? 0.1 : -0.1)); progress.vol = settings.vol; saveProgress(); sfx('click'); renderScreen(); }
@@ -447,6 +461,7 @@ screenEl.addEventListener('click', e => {
   else if (d.o === 'sfx') { settings.sfx = !settings.sfx; progress.sfx = settings.sfx; saveProgress(); renderScreen(); }
   else if (d.o === 'reset') { if (b.dataset.sure) { progress = freshProgress(); setVolume(0.8); localStorage.removeItem(SAVE_KEY); saveProgress(); renderScreen(); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } }
   else switch (d.m) {
+    case 'mode': menuMode = MODE_KEYS[(MODE_KEYS.indexOf(menuMode) + 1) % MODE_KEYS.length]; renderScreen(); break;
     case 'continue': resume(); break;
     case 'campaign': mode = 'campaign'; go('levels'); break;
     case 'casual': mode = 'casual'; go('levels'); break;

@@ -14,7 +14,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FALLA ' + m)
     const pt = (x, y) => touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
     const G = f => p.evaluate(f);
     // menú → campaña → nivel 1 con clics
-    ok(await p.locator('button[data-m=campaign]').isVisible(), 'menú: botón Campaña'); await tap('button[data-m=campaign]'); await p.waitForTimeout(200);
+    ok(await p.locator('button[data-m=campaign]').first().isVisible(), 'menú: botón Campaña'); await tap('button[data-m=campaign]'); await p.waitForTimeout(200);
     await tap('.lvls button:not(.lock):not([disabled])'); await p.waitForTimeout(600);
     ok(await G(() => window.__game.screen()) === 'game', 'al tocar el nivel 1 se entra al juego');
     // diseño
