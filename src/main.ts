@@ -87,6 +87,8 @@ let mode: 'campaign' | 'casual' = 'campaign';
 
 // ---------- reglas ----------
 const P = (n: number) => Math.round(n * lv.mult / 100) * 100;
+/** Paleta coherente: depende del barrio y de la clase de edificio, no del solar. */
+const palOf = (k: Kind) => (lv.hood * 3 + (Object.keys(BASE) as string[]).indexOf(k)) % 4;
 const landOf = (l?: Lot | null) => (l?.premier ? LAND_PREMIER : LAND);
 const land = () => LAND;
 const cost = (_k: Kind) => 0;
@@ -477,11 +479,11 @@ function render(now: number) {
   for (const l of sorted) {
     ctx.save(); ctx.translate(l.cx, l.by);
     if (l === selected) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.ellipse(0, -4, 84, 24, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-    if (l.state === 'venta' && l.fsale) { drawBuilding(ctx, l.fsale.kind, l.fsale.stars, t, l.v); ctx.save(); ctx.translate(86, 16); ctx.scale(0.66, 0.66); drawForSale(ctx, fmt(fsalePrice(l) + landOf(l)), true, !!l.premier); ctx.restore(); }
+    if (l.state === 'venta' && l.fsale) { drawBuilding(ctx, l.fsale.kind, l.fsale.stars, t, palOf(l.fsale.kind)); ctx.save(); ctx.translate(86, 16); ctx.scale(0.66, 0.66); drawForSale(ctx, fmt(fsalePrice(l) + landOf(l)), true, !!l.premier); ctx.restore(); }
     else if (l.state === 'venta') drawForSale(ctx, fmt(landOf(l)), false, !!l.premier);
     else if (l.state === 'propio') { drawEmptyLot(ctx); if (l.premier) { ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e8b81a'; ctx.strokeStyle = '#6a4a00'; ctx.lineWidth = 3; ctx.strokeText('★ PREMIER', 0, -44); ctx.fillText('★ PREMIER', 0, -44); } }
-    else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, l.v, Math.max(0, Math.min(1, (l.job.age ?? 2) / 1.5, l.job.t / 1.2)));
-    else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, l.v); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); if (l.premier) { ctx.save(); ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e8b81a'; ctx.strokeStyle = '#4a3300'; ctx.lineWidth = 2.5; ctx.strokeText('PREMIER', 0, 56); ctx.fillText('PREMIER', 0, 56); ctx.restore(); } if (l.selling) { ctx.save(); ctx.translate(78, 14); ctx.scale(0.62, 0.62); drawForSale(ctx, fmt(sellPrice(l)), true); ctx.restore(); } if (isHouse(l.kind)) { ctx.save(); ctx.translate(-66, 26); drawFace(ctx, appealOf(l)); ctx.restore(); } }
+    else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, palOf(l.kind), Math.max(0, Math.min(1, (l.job.age ?? 2) / 1.5, l.job.t / 1.2)));
+    else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, palOf(l.kind)); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); if (l.premier) { ctx.save(); ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e8b81a'; ctx.strokeStyle = '#4a3300'; ctx.lineWidth = 2.5; ctx.strokeText('PREMIER', 0, 56); ctx.fillText('PREMIER', 0, 56); ctx.restore(); } if (l.selling) { ctx.save(); ctx.translate(78, 14); ctx.scale(0.62, 0.62); drawForSale(ctx, fmt(sellPrice(l)), true); ctx.restore(); } if (isHouse(l.kind)) { ctx.save(); ctx.translate(-66, 26); drawFace(ctx, appealOf(l)); ctx.restore(); } }
     if (l.state === 'obra' && l.job) { const p = 1 - l.job.t / l.job.total; ctx.fillStyle = '#000a'; ctx.fillRect(-32, -150, 64, 9); ctx.fillStyle = l.job.type === 'repair' ? '#f2a43a' : '#8fd16b'; ctx.fillRect(-30, -148, 60 * p, 5); ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000b'; ctx.lineWidth = 2.4; const lbl = l.job.type === 'upgrade' ? 'MEJORANDO' : l.job.type === 'repair' ? 'REPARANDO' : 'CONSTRUYENDO'; ctx.strokeText(lbl, 0, -154); ctx.fillText(lbl, 0, -154); ctx.font = '13px system-ui'; ctx.save(); ctx.translate(41, -140 + Math.sin(t * 9) * 2); ctx.rotate(Math.sin(t * 9) * 0.35); ctx.fillText('🔨', 0, 0); ctx.restore(); }
     if (l.issue && !l.job) { ctx.save(); ctx.translate(-70, -90); drawBubble(ctx, ISSUES[l.issue.kind].icon, t); ctx.restore(); }
     if (l.coin > 0) { ctx.save(); ctx.translate(82, -20 + Math.sin(t * 4 + l.id) * 3); drawCoin(ctx, t); ctx.restore(); }
@@ -629,10 +631,10 @@ function lotBody(l: Lot): string {
 let buildSel: Kind | null = null;
 const THUMBS = new Map<string, string>();
 function kindThumb(k: Kind): string {
-  const key = k + '|' + lv.theme; let u = THUMBS.get(key); if (u) return u;
+  const key = k + '|' + lv.theme + '|' + palOf(k); let u = THUMBS.get(key); if (u) return u;
   const cv = document.createElement('canvas'); cv.width = 96; cv.height = 84; const c = cv.getContext('2d')!;
   c.fillStyle = '#b9dcef'; c.fillRect(0, 0, 96, 84); c.fillStyle = '#74a346'; c.fillRect(0, 60, 96, 24);
-  c.save(); c.translate(44, 72); c.scale(0.42, 0.42); drawBuilding(c, k, 0, 0, 0); c.restore();
+  c.save(); c.translate(44, 72); c.scale(0.42, 0.42); drawBuilding(c, k, 0, 0, palOf(k)); c.restore();
   u = cv.toDataURL(); THUMBS.set(key, u); return u;
 }
 function constructPanel(close: string): string {
@@ -661,7 +663,7 @@ function drawThumb() {
   const l = selected;
   if (!l) { drawTabArt(c, tab); return; }
   c.save(); c.translate(62, 100); c.scale(0.62, 0.62);
-  if (l?.state === 'venta' && l.fsale) drawBuilding(c, l.fsale.kind, l.fsale.stars, 0, l.v); else if (l?.state === 'venta') drawForSale(c, fmt(landOf(l)), false, !!l.premier); else if (l?.state === 'propio') drawEmptyLot(c); else drawBuilding(c, l?.kind ?? 'rancho', l?.stars ?? 0, 0, l?.v ?? 0);
+  if (l?.state === 'venta' && l.fsale) drawBuilding(c, l.fsale.kind, l.fsale.stars, 0, palOf(l.fsale.kind)); else if (l?.state === 'venta') drawForSale(c, fmt(landOf(l)), false, !!l.premier); else if (l?.state === 'propio') drawEmptyLot(c); else drawBuilding(c, l?.kind ?? 'rancho', l?.stars ?? 0, 0, palOf(l?.kind ?? 'rancho'));
   c.restore();
 }
 // ---------- tutorial de 3 niveles (como en el video) ----------
