@@ -246,6 +246,13 @@ const bgc = bg.getContext('2d')!;
 function paintLevelBg() {
   bgc.setTransform(1, 0, 0, 1, 0, 0); bgc.clearRect(0, 0, bg.width, bg.height); bgc.setTransform(2, 0, 0, 2, MARGIN * 2, VM * 2);
   setTheme(lv.theme); paintBackground(bgc, g.lots.map(l => ({ x: l.cx, y: l.by })), lv.theme);
+  try { // color medio del borde para tintar el fondo de la página y la barra del navegador
+    const px = bgc.getImageData(Math.round(bg.width * 0.2), Math.round((VM + WORLD_H - 30) * 2), Math.round(bg.width * 0.6), 4).data; let r = 0, gg = 0, b = 0, n = 0;
+    for (let i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; n++; }
+    const col = `rgb(${Math.round(r / n * 0.8)},${Math.round(gg / n * 0.8)},${Math.round(b / n * 0.8)})`;
+    document.documentElement.style.background = col; document.body.style.background = col;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#' + [r, gg, b].map(v => Math.round(v / n * 0.8).toString(16).padStart(2, '0')).join(''));
+  } catch { /* ignora */ }
   // refleja el borde superior e inferior hacia los márgenes verticales
   const w2 = bg.width, v2 = VM * 2, h2 = WORLD_H * 2;
   bgc.setTransform(1, 0, 0, 1, 0, 0);
