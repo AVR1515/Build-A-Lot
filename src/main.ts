@@ -1,4 +1,4 @@
-// Construye tu Pueblo — juego de gestión inmobiliaria (original)
+// Build a Town — juego de gestión inmobiliaria (original)
 import { Theme, setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawFace, drawCoin, drawWorker, drawBubble } from './art';
 import { Goal, HOODS, TOTAL_LEVELS, hoodOf, hoodStart, isHoodLast, HOOD_SIZES, makeLevel, makeChallenge, makeCreative, editorLevel, defaultEditor, EditorData, Level } from './levels';
 import { suspendAudio, sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
@@ -64,7 +64,7 @@ const fmt = (n: number) => '$' + Math.round(n).toLocaleString('es-ES');
 const freshProgress = (): Progress => ({ gifts: [], best: 0, unlocked: 0, stars: [], music: true, sfx: true, vol: 0.8, calm: false, ach: [], stats: { coins: 0, built: 0, upgrades: 0, repairs: 0, sold: 0, castles: 0, earned: 0 } });
 let progress: Progress = (() => { try { const s = localStorage.getItem(PROG_KEY); if (s) { const p = JSON.parse(s), f = freshProgress(); return { ...f, ...p, stats: { ...f.stats, ...(p.stats ?? {}) } }; } } catch { /* */ } return freshProgress(); })();
 settings.music = progress.music; settings.sfx = progress.sfx; setVolume(progress.vol);
-const saveProgress = () => localStorage.setItem(PROG_KEY, JSON.stringify(progress));
+const saveProgress = () => { localStorage.setItem(PROG_KEY, JSON.stringify(progress)); document.body?.classList.toggle('calm', !!progress.calm); };
 
 let lv: Level = makeLevel(0);
 function newGame(levelId: number, casual: boolean, level?: Level, extra: Partial<Game> = {}): Game {
@@ -358,13 +358,22 @@ function renderScreen() {
   if (screen === 'game' || screen === 'editor') { screenEl.style.display = 'none'; return; }
   screenEl.style.display = 'flex';
   let h = '';
-  if (screen === 'menu') h = `<div class="card menu"><h1>Construye<br>tu Pueblo</h1><p class="sub">Compra solares, construye, mejora, cobra rentas y cumple las metas antes de que acabe el tiempo.</p>
-    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="editor">Editor de niveles</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button>${canInstall() ? '<button class="alt" data-m="install">📲 Instalar la app</button>' : ''}</div>`;
+  if (screen === 'menu') {
+    const totStars = progress.stars.reduce((a, b) => a + (b || 0), 0), done = progress.stars.filter(Boolean).length;
+    const tile = (m: string, ico: string, label: string, sub: string, cls = '') => `<button class="tile ${cls}" data-m="${m}"><i>${ico}</i><span><b>${label}</b><small>${sub}</small></span></button>`;
+    h = `<div class="title"><div class="logo"><svg class="emblem" viewBox="0 0 120 100"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e8a817"/></linearGradient></defs><path d="M6 92h108" stroke="#2a1708" stroke-width="6" stroke-linecap="round"/><path d="M18 90V48L60 12l42 36v42z" fill="#fff1c4" stroke="#2a1708" stroke-width="5" stroke-linejoin="round"/><path d="M10 52L60 8l50 44" fill="none" stroke="#2a1708" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 52L60 8l50 44" fill="none" stroke="#d8452f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="50" y="58" width="20" height="32" rx="3" fill="#7a3b22" stroke="#2a1708" stroke-width="4"/><rect x="26" y="56" width="16" height="16" rx="2" fill="#9fd4f0" stroke="#2a1708" stroke-width="4"/><rect x="78" y="56" width="16" height="16" rx="2" fill="#9fd4f0" stroke="#2a1708" stroke-width="4"/><circle cx="60" cy="40" r="8" fill="url(#eg)" stroke="#2a1708" stroke-width="4"/></svg>
+      <h1><span class="l1">BUILD</span><span class="l2">a</span><span class="l1">TOWN</span></h1><p class="tag">Compra solares · construye · cobra rentas</p>
+      <div class="chips"><span class="chip">🏘️ ${done}/${TOTAL_LEVELS} niveles</span><span class="chip">⭐ ${totStars}/${TOTAL_LEVELS * 3}</span><span class="chip">🏆 ${progress.ach.length}/${ACH.length}</span></div></div>
+      <div class="menucol">${hasSave() ? '<button class="play" data-m="continue"><i>▶</i><span><b>CONTINUAR</b><small>Sigue tu partida</small></span></button>' : '<button class="play" data-m="campaign"><i>▶</i><span><b>JUGAR</b><small>Campaña · 35 niveles</small></span></button>'}
+        <div class="tiles">${hasSave() ? tile('campaign', '🏘️', 'Campaña', '35 niveles', 't-green') : ''}${tile('casual', '☀️', 'Casual', 'Sin tiempo', 't-blue')}${tile('challenge', '♾️', 'Desafío', progress.best ? `Mejor: ${progress.best}` : 'Rondas infinitas', 't-red')}${tile('creative', '🎨', 'Creativo', 'Sin límites', 't-purple')}${tile('editor', '🛠️', 'Editor', 'Crea niveles', 't-orange')}${tile('ach', '🏆', 'Logros', `${progress.ach.length}/${ACH.length}`, 't-gold')}${tile('help', '❓', 'Cómo jugar', 'Guía rápida', 't-teal')}</div>
+        <div class="mrow2"><button class="round" data-m="options" title="Opciones">⚙️</button>${canInstall() ? '<button class="round inst" data-m="install" title="Instalar la app">📲<small>Instalar</small></button>' : ''}</div></div></div>`;
+  }
   else if (screen === 'levels') {
-    h = `<div class="card levels"><h2>${mode === 'campaign' ? 'Campaña' : 'Modo Casual (sin límite de tiempo)'}</h2>` + HOODS.map((hd, hi) => `<div class="hood ${hd.theme}"><b>${hd.name}</b><small>${hd.blurb}</small><div class="lvls">${Array.from({ length: HOOD_SIZES[hi] }, (_, j) => {
-      const id = hoodStart(hi) + j, locked = mode === 'campaign' && id > progress.unlocked, st = sStars(id);
-      return `<button ${locked ? 'disabled' : ''} data-lv="${id}">${locked ? '🔒' : j + 1}<small>${mode === 'campaign' ? '★'.repeat(st) + '☆'.repeat(3 - st) : ''}</small></button>`;
-    }).join('')}</div></div>`).join('') + `<button class="alt" data-m="menu">← Volver</button></div>`;
+    const totStars = progress.stars.reduce((a, b) => a + (b || 0), 0);
+    h = `<div class="lvscreen"><div class="lvhead"><button class="round" data-m="menu">‹</button><h2>${mode === 'campaign' ? 'CAMPAÑA' : 'MODO CASUAL'}</h2>${mode === 'campaign' ? `<span class="chip">⭐ ${totStars}/${TOTAL_LEVELS * 3}</span>` : '<span class="chip">∞ sin tiempo</span>'}</div><div class="hoods">` + HOODS.map((hd, hi) => `<div class="hood ${hd.theme}"><div class="hh"><b>${hd.name}</b><small>${hd.blurb}</small></div><div class="lvls">${Array.from({ length: HOOD_SIZES[hi] }, (_, j) => {
+      const id = hoodStart(hi) + j, locked = mode === 'campaign' && id > progress.unlocked, st = sStars(id), cur = mode === 'campaign' && id === progress.unlocked;
+      return `<button class="lvb ${locked ? 'lock' : ''} ${cur ? 'cur' : ''} ${st ? 'done' : ''}" ${locked ? 'disabled' : ''} data-lv="${id}"><b>${locked ? '🔒' : j + 1}</b><small>${mode === 'campaign' && !locked ? '★'.repeat(st) + '<u>' + '★'.repeat(3 - st) + '</u>' : ''}</small></button>`;
+    }).join('')}</div></div>`).join('') + `</div></div>`;
   } else if (screen === 'ach') h = `<div class="card help"><h2>Logros</h2><ul class="ach">${ACH.map(a => { const on = progress.ach.includes(a.id); return `<li class="${on ? 'on' : ''}">${on ? '🏆' : '🔒'} <b>${a.name}</b> — ${a.desc}</li>`; }).join('')}</ul><p>🎁 <b>Regalos del alcalde:</b> ${progress.gifts.length ? progress.gifts.join(' · ') : 'ninguno todavía (termina el último nivel de un barrio)'}</p><button class="alt" data-m="menu">← Volver</button></div>`;
   else if (screen === 'creative') h = `<div class="card"><h2>Modo Creativo</h2><p class="sub">Dinero casi ilimitado, sin metas ni tiempo. Elige un paisaje:</p>${(['verano', 'lago', 'otono', 'nieve', 'desierto', 'costa'] as Theme[]).map(t => `<button data-th="${t}">${({ verano: '🌳 Verano', lago: '🏞️ Lago', otono: '🍂 Otoño', nieve: '❄️ Nieve', desierto: '🌵 Desierto', costa: '🌴 Costa' } as Record<string, string>)[t]}</button>`).join('')}<button class="alt" data-m="menu">← Volver</button></div>`;
   else if (screen === 'help') h = `<div class="card help"><h2>Cómo jugar</h2><ul>
@@ -586,6 +595,7 @@ const act = {
 // ---------- panel inferior y barra superior ----------
 let uiKey = '', topKey = '';
 const TABS: [Tab, string, string][] = [['money', 'Dinero y Metas', 'g'], ['workers', 'Trabajadores', 'y'], ['mats', 'Materiales', 'r'], ['plans', 'Planos', 'b']];
+const TAB_ICO: Record<string, string> = { money: '💰', workers: '👷', mats: '🪵', plans: '📜' };
 const fmtTime = (s: number) => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 function ui() {
   if (screen === 'editor') return editorUI();
@@ -596,15 +606,21 @@ function ui() {
   const tk = JSON.stringify([g.casual ? 0 : Math.floor(left), Math.round(g.earned), rentTotal(), gl.map(x => x.ok), speed, boosted(), document.body.classList.contains('showgoals')]);
   if (tk !== topKey) {
     topKey = tk;
-    top.innerHTML = `<button class="menu-btn" data-top="pause">☰</button><button class="menu-btn" data-top="speed">${speed === 1 ? '▶' : '▶▶'}</button><div class="clock"><span>${g.casual ? '∞ Casual' : '⏱ ' + fmtTime(left)}</span><div class="bar"><i style="width:${pct * 100}%;background:${pct < 0.2 ? '#e4452f' : '#6fd04a'}"></i></div></div>
-      <div class="earn"><small>GANANCIAS</small><b>${fmt(g.earned)}</b></div>
-      <div class="goals"><small>${lv.name}</small> <button class="menu-btn gbtn" data-top="goals">🎯 ${gl.filter(x => x.ok).length}/${gl.length}</button><span class="gl"><b>Metas:</b> ${gl.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '☑' : '☐'} ${x.t}</span>`).join(' ')}</span><span class="rent">💰 ${fmt(rentTotal())}/ciclo${boosted() ? ' 🔥x2' : ''}</span></div>`;
+    const dn = gl.filter(x => x.ok).length;
+    top.innerHTML = `<button class="rb" data-top="pause" title="Pausa">⏸</button><button class="rb" data-top="speed" title="Velocidad">${speed === 1 ? '▶' : '⏩'}</button>
+      <div class="chip clock ${pct < 0.2 && !g.casual ? 'low' : ''}"><i class="ic">${g.casual ? '∞' : '⏱'}</i><b>${g.casual ? 'Casual' : fmtTime(left)}</b>${g.casual ? '' : `<div class="bar"><i style="width:${pct * 100}%"></i></div>`}</div>
+      <div class="chip money"><i class="ic coin">$</i><b id="hudmoney">${fmt(g.money)}</b></div>
+      <div class="chip rentc ${boosted() ? 'boost' : ''}"><i class="ic">🏠</i><b>${fmt(rentTotal())}</b><small>/ciclo${boosted() ? ' 🔥x2' : ''}</small></div>
+      <button class="chip goalbtn ${dn === gl.length ? 'all' : ''}" data-top="goals"><i class="ic">🎯</i><b>${dn}/${gl.length}</b></button>
+      <div class="lvname">${lv.name}</div>
+      <div class="gl">${gl.map(x => `<span class="gchip ${x.ok ? 'ok' : ''}"><i>${x.ok ? '✔' : ''}</i>${x.t}</span>`).join('')}</div>`;
+
   }
   const short = window.innerHeight < 520, wantCollapsed = short && panelCollapsed && !selected;
   const key = JSON.stringify([wantCollapsed, demoArm, !!g.trained, buildSel, !!selected?.selling, !!g.delivery, sellArm, Math.round(g.money), g.materials, g.workers, free(), tab, selected?.id, selected?.state, selected?.stars, selected?.kind, !!selected?.issue, g.blueprints.length, rentTotal(), gl.map(x => x.ok), Math.round(g.earned)]);
   if (key === uiKey) return; uiKey = key;
   if (bottom.classList.contains('collapsed') !== wantCollapsed) { bottom.classList.toggle('collapsed', wantCollapsed); requestAnimationFrame(() => layoutView()); }
-  const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}">${label}<small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></button>`).join('');
+  const tabs = TABS.map(([id, label, c]) => `<button class="tab ${c} ${id === tab && !selected ? 'on' : ''}" data-tab="${id}"><i class="ti">${TAB_ICO[id]}</i><span class="tt"><b>${label}</b><small>${id === 'money' ? fmt(g.money) : id === 'workers' ? `${g.workers} (${free()} libres)` : id === 'mats' ? g.materials : g.blueprints.length + ' propios'}</small></span></button>`).join('');
   let body = '';
   if (selected) body = lotBody(selected);
   else if (tab === 'money') body = `<div class="info mon"><h3>DINERO Y METAS</h3><div class="cols"><div class="c1"><p class="cap">💰 COBRANDO RENTA…</p><div class="meter big"><i id="rentbar"></i></div><p class="sm">Renta actual: <b>${fmt(rentTotal())}</b><br>Renta potencial: <b>${fmt(g.lots.reduce((a, l) => a + (l.state === 'edif' && l.kind && isHouse(l.kind) ? Math.round(rentOf({ ...l, issue: null })) : 0), 0))}</b></p><p class="sm">Dinero: <b>${fmt(g.money)}</b></p></div><div class="c2"><p class="cap">METAS DEL BARRIO:</p>${gl.map(x => `<p class="sm">${x.ok ? '✅' : '⬜'} ${x.t}</p>`).join('')}<p class="sm hint">Toca las monedas junto a cada casa para cobrar.</p></div></div></div>`;
@@ -819,6 +835,7 @@ function frame(now: number) {
   if (!wake && screen === 'game') keepAwake();
   if (!introOpen) tick(dt * speed); render(now); ui(); tutArrow();
   const sb = document.getElementById('sellbar'); if (sb && selected?.selling) sb.style.width = (100 * (1 - selected.selling.t / selected.selling.total)) + '%';
+  const hm = document.getElementById('hudmoney'); if (hm && screen === 'game') hm.textContent = fmt(g.money);
   const rb = document.getElementById('rentbar'); if (rb) rb.style.width = (100 * rentT / RENT_EVERY) + '%';
   const mb = document.getElementById('matbar'); if (mb && g.delivery) mb.style.width = (100 * (1 - g.delivery.t / g.delivery.total)) + '%';
   const pb = document.getElementById('pbar'); if (pb && selected?.job) pb.style.width = (100 * (1 - selected.job.t / selected.job.total)) + '%';
@@ -828,6 +845,7 @@ function frame(now: number) {
 
 // ---------- arranque ----------
 addEventListener('resize', () => { uiKey = ''; layoutView(); });
+document.body.classList.toggle('calm', !!progress.calm);
 paintLevelBg(); renderScreen(); layoutView(true);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => { /* sin SW */ });

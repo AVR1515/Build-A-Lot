@@ -1,4 +1,4 @@
-// Service worker de Construye tu Pueblo: funciona sin conexión tras la primera visita.
+// Service worker de Build a Town: funciona sin conexión tras la primera visita.
 // - Archivos con hash (/assets/): caché primero (son inmutables).
 // - Página principal: red primero (para recibir actualizaciones) y caché como respaldo.
 // - Resto (iconos, manifiesto): devuelve la caché y se refresca en segundo plano.

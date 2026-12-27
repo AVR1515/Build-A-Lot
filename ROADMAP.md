@@ -216,3 +216,8 @@ Contraste con la wiki del juego original; se reescribió la economía y los nive
 - Service worker v2: precarga de la página y de los archivos con hash, caché primero para `/assets/`, red primero para la página, sin conexión funciona (probado).
 - Botón «Instalar la app» (Chrome/Android: aviso nativo; iPad/iPhone: instrucción de Safari), pantalla siempre activa durante la partida (Wake Lock), audio en pausa al salir de la app y guardado al ocultarse.
 - Diagnóstico: si el script falla al iniciar, se muestra el error en pantalla.
+
+## Interfaz de juego (v2) y nuevo nombre
+- Nombre: **Build a Town**.
+- Menú tipo pantalla de título (emblema, logo, botón JUGAR/CONTINUAR grande, mosaicos de modo con iconos, medallas de progreso), selección de niveles con insignias redondas por barrio, HUD con fichas (reloj, dinero siempre visible, renta, metas), barra inferior con iconos, ventanas con marco y cinta, botones 3D, animaciones (desactivables con «reducir movimiento» o la opción de animaciones).
+- Corregido: la burbuja del tutorial y «Saltar tutorial» aparecían detrás del menú.

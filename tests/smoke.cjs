@@ -6,7 +6,7 @@ const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(); let bad = 0;
   for (const [name, vp, touch] of [['ipad', { width: 1180, height: 820 }, true], ['movil', { width: 390, height: 844 }, true], ['ipad-vertical', { width: 820, height: 1180 }, true], ['escritorio', { width: 1280, height: 800 }, false]]) {
-    const ctx = await b.newContext({ viewport: vp, hasTouch: touch }); const p = await ctx.newPage(); p.setDefaultTimeout(4000);
+    const ctx = await b.newContext({ reducedMotion: 'reduce', viewport: vp, hasTouch: touch }); const p = await ctx.newPage(); p.setDefaultTimeout(4000);
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(400);
     for (const m of ['help', 'menu', 'ach', 'menu', 'options', 'menu', 'campaign']) { await p.click(`button[data-m=${m}]`).catch(e => errs.push(m + ': ' + e.message)); await p.waitForTimeout(100); }

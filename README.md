@@ -1,4 +1,4 @@
-# Construye tu Pueblo
+# Build a Town
 
 Juego web de estrategia y gestión inmobiliaria en tiempo real. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj. Todo el arte, el sonido y los niveles son **originales** (dibujados y sintetizados por código); el juego toma como base las mecánicas del género de gestión/construcción.
 

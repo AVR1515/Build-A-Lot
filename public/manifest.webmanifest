@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Construye tu Pueblo",
-  "short_name": "Mi Pueblo",
+  "name": "Build a Town",
+  "short_name": "Build a Town",
   "description": "Juego de gestión inmobiliaria: compra solares, construye casas y haz crecer tu barrio.",
   "lang": "es",
   "dir": "ltr",

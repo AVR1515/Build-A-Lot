@@ -6,7 +6,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FALLA ' + m)
   const b = await chromium.launch();
   for (const [name, vp, touch] of [['ipad', { width: 1180, height: 820 }, true], ['movil', { width: 844, height: 390 }, true], ['ipad-vertical', { width: 820, height: 1180 }, true], ['escritorio', { width: 1280, height: 820 }, false]]) {
     console.log(name);
-    const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch && vp.width < 900 }); const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+    const ctx = await b.newContext({ reducedMotion: 'reduce', viewport: vp, hasTouch: touch, isMobile: touch && vp.width < 900 }); const p = await ctx.newPage(); p.setDefaultTimeout(5000);
     const errs = []; p.on('pageerror', e => errs.push(e.message)); let code = '';
     p.on('dialog', async d => { if (d.type() === 'prompt' && d.message().startsWith('Pega')) await d.accept(code); else { if (d.type() === 'prompt') code = d.defaultValue(); await d.accept(); } });
     await p.goto(URL); await p.waitForTimeout(500);
