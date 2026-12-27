@@ -1,6 +1,6 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'cabana' | 'rancho' | 'colonial' | 'tudor' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart';
+export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -12,7 +12,8 @@ export const setNight = (n: number) => { NIGHT = n; };
 type Tex = 'siding' | 'brick' | 'stucco' | 'stone' | 'wood' | 'metal';
 interface Style { floors: number; w: number; wall: string; roof: string; trim: string; door: string; rh: number; tex: Tex; beams?: boolean; columns?: boolean; tower?: boolean }
 export const STYLE: Record<Kind, Style> = {
-  cabana:     { floors: 1, w: 84,  wall: '#f1dfae', roof: '#3f6db3', trim: '#fff7e0', door: '#7a3b22', rh: 26, tex: 'siding' },
+  finca:      { floors: 2, w: 150, wall: '#f4f1e8', roof: '#6c7078', trim: '#fff', door: '#2f4f7a', rh: 22, tex: 'siding' },
+  bomberos:   { floors: 1, w: 148, wall: '#b8452e', roof: '#4a4a52', trim: '#f4efe2', door: '#d8382a', rh: 14, tex: 'brick' },
   rancho:     { floors: 1, w: 118, wall: '#b8553d', roof: '#3a3a42', trim: '#f4ead0', door: '#4a2c1a', rh: 24, tex: 'brick' },
   colonial:   { floors: 2, w: 108, wall: '#f4f1e6', roof: '#2d2f36', trim: '#ffffff', door: '#26407a', rh: 30, tex: 'siding', columns: true },
   tudor:      { floors: 2, w: 118, wall: '#eadfc2', roof: '#4a3a33', trim: '#5a3a24', door: '#3a2414', rh: 36, tex: 'stucco', beams: true },
@@ -34,14 +35,13 @@ export const STYLE: Record<Kind, Style> = {
 };
 // variantes de color por tipo [pared, tejado, moldura]
 const PAL: Partial<Record<Kind, string[][]>> = {
-  cabana:   [['#f1dfae', '#3f6db3', '#fff7e0'], ['#cfe6f4', '#b5533c', '#ffffff'], ['#f4c9c9', '#4f7f55', '#fff4f0'], ['#d9ecc0', '#7a4a8c', '#ffffff']],
   rancho:   [['#b8553d', '#3a3a42', '#f4ead0'], ['#c9b08a', '#7a3b2a', '#fff4dc'], ['#8a6a58', '#2f4f6a', '#efe0c8'], ['#d8cbb0', '#4a5a3a', '#ffffff']],
   colonial: [['#f4f1e6', '#2d2f36', '#ffffff'], ['#f2e2a8', '#6a3030', '#ffffff'], ['#b8d0e6', '#33415c', '#ffffff'], ['#dcc7d8', '#4a3a4f', '#fffaf5']],
   tudor:    [['#eadfc2', '#4a3a33', '#5a3a24'], ['#e8d0d0', '#3b4a5a', '#4a2a2a'], ['#d8e2c4', '#5a3a2a', '#3a4a24'], ['#e0e0e8', '#6a2f2f', '#2a2a3a']],
   mansion:  [['#d9c58f', '#2f5fa8', '#fff6dc'], ['#c9a89a', '#4a2f4f', '#fff0e6'], ['#b9c8d8', '#6a2f2f', '#ffffff'], ['#d8d2c4', '#2f6a4f', '#fffbe8']],
   castillo: [['#b7bac4', '#2f5fa8', '#e6e8ee'], ['#c8b79a', '#8a2f3a', '#f2e8d4'], ['#a8b4c4', '#2f6a5a', '#e8eef4'], ['#c4c0cc', '#6a3f8a', '#eeeaf4']],
 };
-export const isHouse = (k: Kind) => ['cabana', 'rancho', 'colonial', 'tudor', 'mansion', 'castillo'].includes(k);
+export const isHouse = (k: Kind) => ['rancho', 'colonial', 'tudor', 'finca', 'mansion', 'castillo'].includes(k);
 
 export function shade(hex: string, amt: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -230,14 +230,14 @@ export function drawBubble(c: CanvasRenderingContext2D, icon: string, t: number)
   c.font = '18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(icon, 0, 6); c.restore();
 }
 
-export function drawForSale(c: CanvasRenderingContext2D, price: string, signOnly = false) {
+export function drawForSale(c: CanvasRenderingContext2D, price: string, signOnly = false, premier = false) {
   c.save();
   if (!signOnly) { c.fillStyle = lawn(); c.beginPath(); c.ellipse(0, -2, 74, 20, 0, 0, 7); c.fill();
   c.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 9; i++) c.fillRect(-60 + i * 14, -10 + (i % 3) * 6, 5, 1.4); }
   c.strokeStyle = '#6a4a2a'; c.lineWidth = 3;
   c.beginPath(); c.moveTo(-26, 0); c.lineTo(-26, -58); c.moveTo(26, 0); c.lineTo(26, -58); c.stroke();
-  poly(c, [[-40, -80], [40, -80], [40, -44], [-40, -44]], '#f7f4ea', '#6a4a2a', 2);
-  c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(-38, -62, 76, 1);
+  if (premier) { poly(c, [[-42, -94], [42, -94], [42, -44], [-42, -44]], '#fff0b8', '#b8860b', 2.4); c.fillStyle = '#b8860b'; c.fillRect(-40, -80, 80, 1.4); c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText('★ PREMIER ★', 0, -83); }
+  else { poly(c, [[-40, -80], [40, -80], [40, -44], [-40, -44]], '#f7f4ea', '#6a4a2a', 2); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(-38, -62, 76, 1); }
   c.font = 'bold 13px system-ui'; c.textAlign = 'center'; c.fillStyle = '#c52a1c'; c.fillText('SE VENDE', 0, -64);
   c.fillStyle = '#9a1a10'; c.fillText(price, 0, -49);
   c.restore();

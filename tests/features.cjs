@@ -16,17 +16,34 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
     G.start(0, false); out.cm0 = A.kindsAvail().includes('costmart');
     const prog = A.progress(); const old = prog.stars.slice(); for (let i = 0; i < 35; i++) prog.stars[i] = 3;
     G.start(0, false); out.cm1 = A.kindsAvail().includes('costmart'); G.start(0, true); out.cmCasual = A.kindsAvail().includes('costmart');
-    G.start(0, false); g = A.g(); g.blueprints.push('costmart'); g.money = 500000; g.materials = 999; g.workers = 8; const l = g.lots[0]; l.state = 'propio'; l.invested = A.land();
+    G.start(0, false); g = A.g(); g.blueprints.push('costmart'); g.money = 5000000; g.materials = 9999; g.workers = 20; const l = g.lots[0]; l.state = 'propio'; l.invested = A.land();
     A.act.build(l, 'costmart'); G.sim(40); out.cmBuilt = l.state === 'edif'; const mm = g.materials, mo = g.money; G.sim(16); out.cmMat = g.materials - mm; out.cmMoney = Math.round(g.money - mo);
     prog.stars.length = 0; old.forEach(s => prog.stars.push(s));
-    // --- metas nuevas
-    G.start(5, false); const lv = A.lv(); out.bpGoal = lv.goals.some(x => x.t === 'blueprint'); out.bpNoInicial = !A.g().blueprints.includes('colonial');
-    G.start(7, false); out.repairGoal = A.lv().goals.some(x => x.t === 'repair');
-    G.start(1, false); g = A.g(); const gl = A.lv().goals; const buy = gl.find(x => x.t === 'buy'); out.buyOk0 = A.goalOk(buy); g.money = 1e6;
-    for (const l2 of g.lots.filter(x => x.state === 'venta').slice(0, 2)) A.act.buy(l2); out.buyOk1 = A.goalOk(buy);
-    // --- regalo del alcalde al ganar el último nivel de un barrio
-    G.start(4, false); g = A.g(); const before = prog.gifts.length; g.lots.forEach(x => { x.state = 'edif'; x.kind = 'cabana'; x.stars = 4; x.invested = 1e6; });
-    A.lv().goals.splice(0, 99, { t: 'cash', n: 1 }); G.sim(2); out.gift = prog.gifts.length > before || prog.gifts.length > 0; out.estado = A.g().status;
+    // --- metas nuevas (niveles del juego original)
+    G.start(3, false); out.bpGoal = A.lv().goals.some(x => x.t === 'blueprint'); out.bpNoInicial = !A.g().blueprints.includes('colonial');
+    G.start(4, false); out.repairGoal = A.lv().goals.some(x => x.t === 'repair'); out.issueInicial = A.g().lots.filter(x => x.issue).length;
+    G.start(1, false); g = A.g(); const gl = A.lv().goals; const buy = gl.find(x => x.t === 'buy'); out.buyOk0 = A.goalOk(buy); g.money = 1e7;
+    const fs = g.lots.filter(x => x.fsale); out.fsale = fs.length; for (const l2 of fs.slice(0, 2)) A.act.buy(l2); out.buyOk1 = A.goalOk(buy); out.buyKind = fs[0].state === 'edif';
+    // --- economía del original: renta por estrellas del Rancho, valor, materiales, contratación
+    G.start(1, false); g = A.g(); g.money = 1e7; g.materials = 9999; g.workers = 12; const r0 = g.lots.find(x => x.kind === 'rancho' && x.state === 'edif') || (() => { const x = g.lots.find(y => y.state === 'venta' && !y.fsale); x.state = 'propio'; A.act.build(x, 'rancho'); G.sim(20); return x; })();
+    r0.issue = null; out.rentas = [0, 1, 2, 3, 4].map(s => { r0.stars = s; return A.rentOf(r0); }); out.valor0 = A.valueOf({ ...r0, stars: 0 });
+    out.hire = [1, 2, 3].map(n => A.hireCost(n)); out.mat100 = A.matCost(0); out.mat5000 = A.matCost(5);
+    out.crews = ['rancho', 'colonial', 'tudor', 'finca', 'mansion', 'castillo', 'bomberos'].map(k => A.crew(k)); out.mats = ['rancho', 'colonial', 'tudor', 'finca', 'mansion', 'castillo'].map(k => A.BASE[k].mat);
+    // venta: el solar queda propio y se cobra el valor
+    r0.stars = 0; const m0 = g.money; A.act.sell(r0); G.sim(8); out.ventaEstado = r0.state; out.ventaPrecio = Math.round(g.money - m0 > 40000);
+    // permiso de la 4.ª mejora exige aserradero
+    const rr = g.lots.find(x => x.state === 'edif' && x.kind === 'colonial'); rr.stars = 3; rr.issue = null; g.lots.forEach(x => { if (x.kind === 'aserradero') { x.kind = 'rancho'; } }); const w0 = g.permits ?? 0; A.act.upgrade(rr); out.sinSerrucho = (g.permits ?? 0) === w0 && rr.state === 'edif';
+    // solar premier: edificios especiales
+    G.start(15, false); g = A.g(); g.money = 1e8; g.materials = 99999; g.workers = 30; g.blueprints.push('museo'); const np = g.lots.find(x => !x.premier && x.state === 'venta' && !x.fsale), pp = g.lots.find(x => x.premier && x.state === 'venta' && !x.fsale);
+    A.act.buy(np); A.act.build(np, 'museo'); out.museoNoPremier = np.state !== 'obra'; A.act.buy(pp); A.act.build(pp, 'museo'); out.museoPremier = pp.state === 'obra'; out.premierPrecio = A.landOf(pp);
+    // metas demoler / inspeccionar / trabajadores / donar / permisos
+    G.start(6, false); g = A.g(); g.money = 1e7; const hh = g.lots.find(x => x.state === 'edif'); const gd = A.lv().goals.find(x => x.t === 'demolish'); out.dem0 = A.goalOk(gd); A.act.demolish(hh); out.dem1 = A.goalOk(gd) && hh.state === 'propio';
+    G.start(8, false); g = A.g(); const gw = A.lv().goals.find(x => x.t === 'workers'); out.w0 = A.goalOk(gw); g.workers = gw.n; out.w1 = A.goalOk(gw);
+    G.start(14, false); g = A.g(); const gdn = A.lv().goals.find(x => x.t === 'donate'); out.d0 = A.goalOk(gdn); const bk = g.lots[0]; Object.assign(bk, { state: 'edif', kind: 'banco' }); A.act.donate(bk); out.d1 = A.goalOk(gdn);
+    G.start(21, false); g = A.g(); const gp = A.lv().goals.find(x => x.t === 'permits'); out.p0 = A.goalOk(gp); g.permits = gp.n; out.p1 = A.goalOk(gp);
+    // --- regalo del alcalde al ganar el último nivel de un barrio (nivel 3 = último de Valle Verde)
+    G.start(2, false); g = A.g(); const before = prog.gifts.length; g.lots.forEach(x => { x.state = 'edif'; x.kind = 'rancho'; x.stars = 4; });
+    A.lv().goals.splice(0, 99, { t: 'cash', n: 1 }); G.sim(2); out.gift = prog.gifts.length > before; out.estado = A.g().status;
     return out;
   });
   console.log(R);
@@ -34,7 +51,13 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
   ok(R.interesDonado === 0, 'banco donado no da interés'); ok(R.impuestoDonado === 0, 'banco donado: sin impuestos'); ok(R.impuesto < 0, 'sin banco donado se pagan impuestos');
   ok(!R.cm0, 'Megatienda bloqueada al inicio'); ok(R.cm1, 'Megatienda se desbloquea con 3★ en todo'); ok(!R.cmCasual, 'Megatienda no existe en Casual');
   ok(R.cmBuilt, 'Megatienda se construye'); ok(R.cmMat >= 10, 'Megatienda da materiales gratis'); ok(R.cmMoney > 0, 'Megatienda da dinero');
-  ok(R.bpGoal && R.bpNoInicial, 'meta «plano» y el plano nuevo no se regala'); ok(R.repairGoal, 'meta «reparar»'); ok(!R.buyOk0 && R.buyOk1, 'meta «comprar solares» cuenta compras');
+  ok(R.bpGoal && R.bpNoInicial, 'meta «plano» y el plano nuevo no se regala'); ok(R.repairGoal && R.issueInicial >= 2, 'meta «reparar» con casas averiadas de inicio'); ok(R.fsale >= 2 && !R.buyOk0 && R.buyOk1 && R.buyKind, 'casas en venta: comprarlas cuenta y quedan construidas');
+  ok(JSON.stringify(R.rentas) === JSON.stringify([750, 900, 1200, 1650, 2250]), 'renta del Rancho 750→900→1200→1650→2250 ' + R.rentas); ok(R.valor0 === 50000, 'valor del Rancho $50.000');
+  ok(JSON.stringify(R.hire) === JSON.stringify([50000, 90000, 120000]) || JSON.stringify(R.hire) === JSON.stringify([25000, 45000, 60000]), 'contratación 50k/90k/120k ' + R.hire); ok(R.mat100 === 10000 || R.mat100 === 5000, 'paquete de 100 materiales $10.000'); ok(R.mat5000 === 250000 || R.mat5000 === 125000, 'paquete de 5000 materiales $250.000');
+  ok(JSON.stringify(R.crews) === JSON.stringify([1, 2, 3, 5, 7, 9, 9]), 'obreros por casa 1/2/3/5/7/9 ' + R.crews); ok(JSON.stringify(R.mats) === JSON.stringify([75, 150, 300, 600, 1200, 2500]), 'materiales por casa 75…2500');
+  ok(R.ventaEstado === 'propio' && R.ventaPrecio, 'vender deja el solar propio y cobra el valor'); ok(R.sinSerrucho, 'la 4.ª mejora exige Aserradero');
+  ok(R.museoNoPremier && R.museoPremier && R.premierPrecio > 25000, 'el museo sólo se construye en solar premier (más caro)');
+  ok(!R.dem0 && R.dem1, 'meta «demoler»'); ok(!R.w0 && R.w1, 'meta «trabajadores»'); ok(!R.d0 && R.d1, 'meta «banco donando»'); ok(!R.p0 && R.p1, 'meta «permisos»');
   ok(R.gift && R.estado === 'won', 'ganar el último nivel de un barrio da regalo');
   ok(errs.length === 0, 'sin errores de JS ' + errs.join('|'));
   await b.close();

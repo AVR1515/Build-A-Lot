@@ -199,3 +199,14 @@ Comparación con la wiki del juego original y pruebas automáticas con clics rea
 - ✅ Móvil horizontal: el panel inferior arranca plegado (mapa de 194 a 309 px de alto); se abre al tocar una pestaña o un solar y se pliega al tocar de nuevo la pestaña activa.
 - ✅ Al seleccionar un solar el mapa se desplaza solo para que el panel inferior no lo tape (importante en móvil horizontal).
 - ⬜ Sigue sin poder verificarse por mí: sonido a oído, iPad real, juego por una persona, despliegue en Pages.
+
+## Re-base a las reglas del juego original (revisión total)
+Contraste con la wiki del juego original; se reescribió la economía y los niveles:
+- **6 clases de casa** (como el original): Rancho (1 obrero, 75 mat., renta 750, valor 50.000), Colonial (2/150/1.500/75.000), Tudor (3/300/3.000/150.000), **Finca** neoclásica nueva (5/600/6.000/300.000), Mansión (7/1.200/12.000/600.000), Castillo (9/2.500/25.000/1.200.000). Se quitó la «Cabaña» inventada. Edificio nuevo: **Bomberos** (9 obreros).
+- Construir cuesta **materiales + solar** (25.000; premier 60.000), no dinero. Paquetes de materiales 100/250/500/1000/2500/5000 (10.000…250.000; el Aserradero los abarata a la mitad). Contratar 1/2/3 obreros: 50.000/90.000/120.000 (Taller: mitad); hasta 40 obreros.
+- 4 mejoras por casa: renta +20/40/60/80 % de la base (Rancho 750→900→1.200→1.650→2.250), materiales 20/40/60/80 % de la obra; la 4.ª exige permiso (Aserradero) y cuenta para la meta «permisos».
+- **Vender** deja el solar propio y paga el valor de la casa. **Casas en venta** ya construidas (comprar = meta del nivel 2). **Solares premier** (+25 % renta y valor; museo, pista, cine, puerto y surf sólo ahí).
+- El «atractivo» (de la secuela) sólo existe en Modo Creativo.
+- **35 niveles en 8 barrios** (3+3+4+5×5) con las metas del recorrido del original: planos, demoler, inspeccionar, trabajadores totales, banco donando, permisos, casas por estrellas y tipo, edificios en solar premier, sin solares vacíos, renta y efectivo. Los niveles 32–35 son extrapolados.
+- Bot de balance reescrito: 35/35 a ritmo 1, 6 y 12 s; plazos fijados a ≈3,4× el tiempo del bot.
+- Partidas guardadas antiguas se descartan (claves v5 / progreso v2).

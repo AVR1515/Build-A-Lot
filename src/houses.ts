@@ -25,8 +25,10 @@ export const SPECS: Record<string, Spec> = {
     pal: [['#e6e2d6', '#c0392b', '#ffffff', '#2f5fa8'], ['#dfe6ea', '#2f6fb5', '#ffffff', '#c0392b'], ['#efe6c8', '#3a7a3f', '#ffffff', '#7a2f2f'], ['#e2d8e8', '#7a4a8a', '#ffffff', '#f2c230']] },
   cine: { w: 128, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 8, bays: 3, door: 0,
     pal: [['#c8423a', '#2a2a36', '#f6e8c8', '#2a2a36'], ['#3a5a9a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#7a3a8a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#2f7a6a', '#2a2a36', '#f6e8c8', '#e8c04a']] },
-  cabana: { w: 92, floors: 1, fh: 38, tex: 'log', roof: 'gable', rh: 30, bays: 3, door: -0.1,
-    pal: [['#c9965a', '#5a6f8f', '#f4ead2', '#7a3b22'], ['#d8b27a', '#8a3b2a', '#fff4dc', '#2f5f4a'], ['#b8855a', '#3f6a4a', '#f0e4c8', '#8a2f2f'], ['#cfa070', '#6a4a7a', '#f6ecd6', '#3a4a7a']] },
+  finca: { w: 152, floors: 2, fh: 40, tex: 'siding', roof: 'hip', rh: 22, bays: 7, door: 0,
+    pal: [['#f4f1e8', '#6c7078', '#ffffff', '#2f4f7a'], ['#efe6cc', '#5a5f68', '#fffdf4', '#3f2f2a'], ['#e4ecf2', '#6a6f78', '#ffffff', '#2f5a45'], ['#f0e2e0', '#74707a', '#fff9f6', '#5a2f3a']] },
+  bomberos: { w: 148, floors: 1, fh: 46, tex: 'brick', roof: 'gable', rh: 14, bays: 4, door: 0.36,
+    pal: [['#b8452e', '#4a4a52', '#f4efe2', '#d8382a'], ['#a8503a', '#3b4a5a', '#f2ecdc', '#c8302a'], ['#c0553c', '#4a3b3b', '#f6efe0', '#d8402e'], ['#a84a3a', '#3b3b4a', '#f0e8d6', '#c8382e']] },
   rancho: { w: 132, floors: 1, fh: 40, tex: 'brick', roof: 'hip', rh: 24, bays: 5, door: 0.2,
     pal: [['#b3533c', '#3b3b44', '#f2e8d0', '#3a4f6a'], ['#c8aa84', '#7a3b2a', '#fff2d8', '#2f5a3f'], ['#8a6554', '#2f4f6a', '#efe0c8', '#7a2f2f'], ['#cfc3a8', '#4a5a3a', '#ffffff', '#4a3a5a']] },
   colonial: { w: 114, floors: 2, fh: 38, tex: 'siding', roof: 'hip', rh: 32, bays: 5, door: 0,
@@ -179,8 +181,9 @@ export function dims(kind: string, stars: number) {
 }
 export function chimneyPositions(kind: string, stars: number): { x: number; top: number }[] {
   const { S, w, yT, rh } = dims(kind, stars); const out: { x: number; top: number }[] = [];
-  if (kind === 'castillo' || CIVIC.has(kind) || kind === 'cine' || kind === 'taller') return out;
-  const hasC = kind === 'cabana' || kind === 'rancho' || kind === 'colonial' || kind === 'tudor' || kind === 'aserradero' || stars >= 3;
+  if (kind === 'castillo' || CIVIC.has(kind) || kind === 'cine' || kind === 'taller' || kind === 'bomberos') return out;
+  if (kind === 'finca') return [{ x: -w * 0.36, top: yT - rh * 0.55 - 14 }, { x: w * 0.36, top: yT - rh * 0.55 - 14 }];
+  const hasC = kind === 'rancho' || kind === 'colonial' || kind === 'tudor' || kind === 'aserradero' || stars >= 3;
   if (hasC) out.push({ x: w * (S.roof === 'hip' ? 0.2 : 0.3), top: yT - rh * 0.55 - 14 });
   if (kind === 'colonial') out.push({ x: -w * 0.3, top: yT - rh * 0.5 - 12 });
   return out;
@@ -188,7 +191,7 @@ export function chimneyPositions(kind: string, stars: number): { x: number; top:
 
 export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   const { S, w, fh, H, dx, dy, yT, rh } = dims(kind, o.stars);
-  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'aserradero' && !CIVIC.has(kind) && kind !== 'cine' && kind !== 'correos' && kind !== 'surf' && kind !== 'costmart';
+  const stars = o.stars, pal = S.pal[o.v % 4], [wall, roofC, trim, accent] = pal, house = kind !== 'taller' && kind !== 'bomberos' && kind !== 'aserradero' && !CIVIC.has(kind) && kind !== 'cine' && kind !== 'correos' && kind !== 'surf' && kind !== 'costmart';
   const seed = o.v * 977 + kind.length * 131 + stars;
   const doorX = S.door * w;
   c.save();
@@ -217,9 +220,9 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   c.fillStyle = lgV(c, -14, 0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.3)']]); c.fillRect(-w / 2, -14, w, 14);       // oclusión en la base
   c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.4; c.strokeRect(-w / 2, -H, w, H);
   // esquineros / sillares
-  if (S.tex === 'stone' || kind === 'colonial' || kind === 'cabana' || kind === 'rancho') for (const sx of [-w / 2, w / 2 - 6]) { c.fillStyle = adj(trim, -8); c.fillRect(sx, -H, 6, H); c.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = -H; yy < 0; yy += 12) c.fillRect(sx, yy, 6, 1); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.8; c.strokeRect(sx, -H, 6, H); }
+  if (S.tex === 'stone' || kind === 'colonial' || kind === 'finca' || kind === 'rancho') for (const sx of [-w / 2, w / 2 - 6]) { c.fillStyle = adj(trim, -8); c.fillRect(sx, -H, 6, H); c.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = -H; yy < 0; yy += 12) c.fillRect(sx, yy, 6, 1); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.8; c.strokeRect(sx, -H, 6, H); }
   c.fillStyle = adj(trim, -6); c.fillRect(-w / 2 - 1.5, -H - 1, w + 3, 4); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-w / 2 - 1.5, -H + 3, w + 3, 1.2); // cornisa
-  if (kind === 'colonial' || kind === 'mansion' || CIVIC.has(kind)) { c.fillStyle = adj(trim, -20); for (let x = -w / 2 + 2; x < w / 2 - 2; x += 5) c.fillRect(x, -H + 4.2, 2.6, 2.6); } // dentículos
+  if (kind === 'colonial' || kind === 'finca' || kind === 'mansion' || CIVIC.has(kind)) { c.fillStyle = adj(trim, -20); for (let x = -w / 2 + 2; x < w / 2 - 2; x += 5) c.fillRect(x, -H + 4.2, 2.6, 2.6); } // dentículos
   if (S.floors > 1) { c.fillStyle = adj(trim, -14); c.fillRect(-w / 2, -H + fh - 1.4, w, 3); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-w / 2, -H + fh + 1.6, w, 1.2); }
   if (kind === 'tudor') { // entramado
     c.strokeStyle = trim; c.lineWidth = 3.2; c.lineCap = 'butt';
@@ -228,8 +231,8 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     c.lineWidth = 2.4; for (let x = -w / 2; x < w / 2 - 1; x += w / 3) { c.beginPath(); c.moveTo(x, -H + fh); c.lineTo(x + w / 6, -H + 2); c.moveTo(x + w / 6, -H + fh); c.lineTo(x + w / 3, -H + 2); c.stroke(); }
   }
   // puertas y ventanas por tipo
-  if (kind === 'taller') {
-    for (let i = 0; i < 2; i++) { const x = -w / 2 + 10 + i * 56, dw = 48, dh = fh * 0.84; c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 2, -dh - 2, dw + 4, dh + 2); c.fillStyle = lgV(c, -dh, 0, [[0, '#f0f2f5'], [1, '#c6cbd2']]); c.fillRect(x, -dh, dw, dh); c.fillStyle = 'rgba(0,0,0,.22)'; for (let y = -dh + 5; y < 0; y += 5.2) c.fillRect(x, y, dw, 1); c.fillStyle = 'rgba(255,255,255,.3)'; for (let y = -dh + 6; y < 0; y += 5.2) c.fillRect(x, y, dw, 0.8); c.strokeStyle = adj(trim, -50); c.lineWidth = 1.4; c.strokeRect(x, -dh, dw, dh); for (let k = 0; k < 4; k++) { c.fillStyle = '#fff'; c.fillRect(x + 6 + k * 10, -dh + 7, 6, 4); c.strokeRect(x + 6 + k * 10, -dh + 7, 6, 4); } }
+  if (kind === 'taller' || kind === 'bomberos') {
+    for (let i = 0; i < 2; i++) { const x = -w / 2 + 10 + i * 56, dw = 48, dh = fh * 0.84; c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 2, -dh - 2, dw + 4, dh + 2); c.fillStyle = lgV(c, -dh, 0, [[0, kind === 'bomberos' ? '#e8584a' : '#f0f2f5'], [1, kind === 'bomberos' ? '#a8281e' : '#c6cbd2']]); c.fillRect(x, -dh, dw, dh); c.fillStyle = 'rgba(0,0,0,.22)'; for (let y = -dh + 5; y < 0; y += 5.2) c.fillRect(x, y, dw, 1); c.fillStyle = 'rgba(255,255,255,.3)'; for (let y = -dh + 6; y < 0; y += 5.2) c.fillRect(x, y, dw, 0.8); c.strokeStyle = adj(trim, -50); c.lineWidth = 1.4; c.strokeRect(x, -dh, dw, dh); for (let k = 0; k < 4; k++) { c.fillStyle = '#fff'; c.fillRect(x + 6 + k * 10, -dh + 7, 6, 4); c.strokeRect(x + 6 + k * 10, -dh + 7, 6, 4); } }
     c.fillStyle = '#f2c230'; for (let x = -w / 2 + 2; x < w / 2 - 6; x += 12) { c.beginPath(); c.moveTo(x, -3); c.lineTo(x + 6, -3); c.lineTo(x + 10, 0); c.lineTo(x + 4, 0); c.fill(); }
     doorD(c, doorX, 0, 16, fh * 0.75, trim, accent, o, false); windowD(c, doorX - 38, -fh * 0.7, 14, 13, trim, accent, o, {});
   } else if (kind === 'aserradero') {
@@ -255,19 +258,25 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
       if (f === 0 && Math.abs(x - doorX) < 15) continue;
       if (f === 0 && garage && x < -w / 2 + w * 0.42) continue;
       if (kind === 'mansion' && f === 0 && Math.abs(x) < 20) continue;
-      const wy = -H + f * fh + fh * (kind === 'cabana' ? 0.26 : 0.2), wh = fh * (kind === 'cabana' ? 0.46 : 0.52);
+      const wy = -H + f * fh + fh * 0.2, wh = fh * 0.52;
       windowD(c, x - ww / 2, wy, ww, wh, trim, accent, o, { shutters: stars >= 1 && kind !== 'tudor', box: stars >= 1 && f === 0, diamond: kind === 'tudor', arch: kind === 'mansion' && f === 1 }); cnt++;
     }
     if (garage) { const gx = -w / 2 + 8, gw = w * 0.36, gh = fh * 0.78; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(gx - 2, -gh - 2, gw + 4, gh + 2); c.fillStyle = lgV(c, -gh, 0, [[0, '#f4f0e6'], [1, '#d4cfc2']]); c.fillRect(gx, -gh, gw, gh); c.fillStyle = 'rgba(0,0,0,.18)'; for (let y = -gh + 7; y < 0; y += 8) c.fillRect(gx, y, gw, 1); c.strokeStyle = 'rgba(0,0,0,.5)'; c.strokeRect(gx, -gh, gw, gh); for (let k = 0; k < 4; k++) { c.fillStyle = '#fff'; c.fillRect(gx + 5 + k * 10, -gh + 5, 7, 4); c.strokeRect(gx + 5 + k * 10, -gh + 5, 7, 4); } }
-    doorD(c, kind === 'mansion' ? 0 : doorX, 0, kind === 'mansion' ? 20 : 16, fh * 0.84, trim, accent, o, kind !== 'cabana' && kind !== 'rancho');
-    if (kind === 'colonial' || kind === 'mansion' || (stars >= 3 && house && kind !== 'tudor')) { // pórtico
+    doorD(c, kind === 'mansion' ? 0 : doorX, 0, kind === 'mansion' ? 20 : 16, fh * 0.84, trim, accent, o, kind !== 'rancho');
+    if (kind === 'finca') { // gran pórtico neoclásico de dos plantas
+      const pw = 66, top = -H + 10;
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(-pw / 2 - 4, top - 1, pw + 8, 5);
+      columns(c, -pw / 2 + 4, pw / 2 - 4, top + 3, -2, 4, trim);
+      poly(c, [[-pw / 2 - 12, top], [pw / 2 + 12, top], [0, top - 26]], trim, 'rgba(0,0,0,.45)'); poly(c, [[-pw / 2 - 4, top - 2], [pw / 2 + 4, top - 2], [0, top - 21]], adj(wall, -12), 'rgba(0,0,0,.25)');
+      c.fillStyle = '#d8d3c8'; c.fillRect(-pw / 2 - 10, 0, pw + 20, 4); c.fillRect(-pw / 2 - 6, -3, pw + 12, 3);
+    } else if (kind === 'colonial' || kind === 'mansion' || (stars >= 3 && house && kind !== 'tudor')) { // pórtico
       const px = kind === 'mansion' || kind === 'colonial' ? 0 : doorX, pw = kind === 'mansion' ? 38 : 30;
       c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(px - pw / 2 - 3, -fh * 0.99, pw + 6, 4);
       columns(c, px - pw / 2 + 2, px + pw / 2 - 2, -fh * 0.98, -2, 2, trim);
       poly(c, [[px - pw / 2 - 8, -fh * 0.98], [px + pw / 2 + 8, -fh * 0.98], [px, -fh * 1.34]], trim, 'rgba(0,0,0,.45)'); poly(c, [[px - pw / 2 - 2, -fh * 1.0], [px + pw / 2 + 2, -fh * 1.0], [px, -fh * 1.27]], adj(wall, -10), 'rgba(0,0,0,.25)');
       c.fillStyle = '#d8d3c8'; c.fillRect(px - pw / 2 - 6, 0, pw + 12, 3);
-    } else if (kind === 'cabana' || (kind === 'rancho' && stars >= 1)) { // porche
-      const px = doorX, pw = kind === 'cabana' ? 44 : 38;
+    } else if (kind === 'rancho' && stars >= 1) { // porche
+      const px = doorX, pw = 38;
       poly(c, [[px - pw / 2 - 5, -fh * 0.98], [px + pw / 2 + 5, -fh * 0.98], [px + pw / 2 + 9, -fh * 0.98 - 9], [px - pw / 2 - 1, -fh * 0.98 - 9]], adj(roofC, 4)); c.fillStyle = adj(roofC, -40); c.fillRect(px - pw / 2 - 5, -fh * 0.98, pw + 10, 2.4);
       columns(c, px - pw / 2 + 2, px + pw / 2 - 2, -fh * 0.96, -1, 2, adj(trim, -6)); c.fillStyle = '#7a5a38'; c.fillRect(px - pw / 2 - 5, -1, pw + 10, 4); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(px - pw / 2 - 5, 3, pw + 10, 1.4);
     }
@@ -283,8 +292,8 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     c.fillStyle = adj(roofC, -60); c.fillRect(x0, eY - 1, x1 - x0, 2.8); c.fillStyle = adj(trim, -4); c.fillRect(x0, eY - 3, x1 - x0, 1.6);
     c.strokeStyle = adj(roofC, 46); c.lineWidth = 2.4; c.beginPath(); c.moveTo(x0 + rX, eY + rY); c.lineTo(x1 + rX, eY + rY); c.stroke();
     poly(c, [[w / 2 + 6, eY], [w / 2 + 6 + rX, eY + rY], [w / 2 + dx + 6, yT + dy + 5]], adj(roofC, -26), 'rgba(0,0,0,.4)');
-    if (kind === 'cabana' || kind === 'tudor') { // hastial frontal
-      const gx = doorX, gw = kind === 'tudor' ? 46 : 34, gb = eY + 3, gh = kind === 'tudor' ? 34 : 24;
+    if (kind === 'tudor') { // hastial frontal
+      const gx = doorX, gw = 46, gb = eY + 3, gh = 34;
       poly(c, [[gx - gw / 2, gb], [gx + gw / 2, gb], [gx, gb - gh]], kind === 'tudor' ? adj(wall, 4) : adj(wall, 10));
       if (kind === 'tudor') { c.strokeStyle = trim; c.lineWidth = 2.4; c.beginPath(); c.moveTo(gx, gb); c.lineTo(gx, gb - gh + 6); c.moveTo(gx - gw / 4, gb); c.lineTo(gx - gw / 8, gb - gh / 2); c.moveTo(gx + gw / 4, gb); c.lineTo(gx + gw / 8, gb - gh / 2); c.stroke(); }
       else { c.fillStyle = o.night > 0.45 ? '#ffe9a8' : '#bfe6f7'; c.beginPath(); c.arc(gx, gb - 9, 4.4, 0, 7); c.fill(); c.strokeStyle = trim; c.lineWidth = 1.6; c.stroke(); }
@@ -321,7 +330,7 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   // dormers
   if (house && stars >= 2 && (S.roof === 'hip' || S.roof === 'mansard' || S.roof === 'gable') && kind !== 'tudor') for (const dxm of kind === 'mansion' ? [-w * 0.3, 0, w * 0.3] : [-w * 0.24]) dormer(c, dxm + (S.roof === 'gable' ? 0 : dx * 0.1), yT - rh * 0.05 + 2, kind === 'mansion' ? 22 : 18, o, S, pal);
   // chimeneas
-  for (const ch of chimneyPositions(kind, stars)) chimneyAt(c, ch.x, ch.top + 40, ch.top, kind === 'cabana' || kind === 'mansion');
+  for (const ch of chimneyPositions(kind, stars)) chimneyAt(c, ch.x, ch.top + 40, ch.top, kind === 'mansion' || kind === 'finca');
   // letreros
   if (kind === 'banco') { poly(c, [[-w / 2 + 16, yT - 12], [w / 2 - 16, yT - 12], [w / 2 - 16, yT - 36], [-w / 2 + 16, yT - 36]], '#244a2a', '#e8c04a', 2); c.font = 'bold 19px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#06200a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 17); c.fillText('$$$', 0, yT - 17); c.beginPath(); c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.arc(0, yT + 22, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 22); c.lineTo(0, yT + 17); c.moveTo(0, yT + 22); c.lineTo(4, yT + 24); c.stroke(); }
   if (kind === 'biblioteca' || kind === 'museo') { const txt = kind === 'biblioteca' ? 'BIBLIOTECA' : 'MUSEO'; poly(c, [[-w / 2 + 14, yT - 30], [w / 2 - 14, yT - 30], [w / 2 - 14, yT - 48], [-w / 2 + 14, yT - 48]], kind === 'museo' ? '#3a2a1a' : '#2a3f2a', '#e8c04a', 1.6); c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillStyle = '#f6e8b0'; c.fillText(txt, 0, yT - 35); }
@@ -329,6 +338,15 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
     const ty = -fh * 0.98; poly(c, [[-w / 2 + 6, ty], [w / 2 - 6, ty], [w / 2 - 1, ty + 10], [-w / 2 + 1, ty + 10]], '#2f5fa8', 'rgba(0,0,0,.4)'); c.fillStyle = '#f6efe0'; for (let x = -w / 2 + 6; x < w / 2 - 8; x += 14) c.fillRect(x, ty, 7, 9);
     poly(c, [[-26, yT - 6], [26, yT - 6], [26, yT - 22], [-26, yT - 22]], '#1f3f7a', '#f6efe0', 1.4); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('CORREOS', 0, yT - 11);
     c.fillStyle = '#2f5fa8'; c.fillRect(w / 2 - 22, -22, 10, 16); c.beginPath(); c.arc(w / 2 - 17, -22, 5, Math.PI, 0); c.fill(); c.fillStyle = '#111'; c.fillRect(w / 2 - 20, -17, 6, 1.4);
+  }
+  if (kind === 'bomberos') { // torre de mangueras con reloj y letrero
+    const tx = w / 2 - 22, tw = 30, th = fh * 2.1;
+    poly(c, [[tx - tw / 2, 0], [tx + tw / 2, 0], [tx + tw / 2, -th], [tx - tw / 2, -th]], adj(wall, 6), 'rgba(0,0,0,.5)', 1.3);
+    poly(c, [[tx + tw / 2, 0], [tx + tw / 2 + 9, -4], [tx + tw / 2 + 9, -th - 4], [tx + tw / 2, -th]], adj(wall, -34), 'rgba(0,0,0,.5)', 1.2);
+    poly(c, [[tx - tw / 2 - 4, -th], [tx + tw / 2 + 4, -th], [tx, -th - 16]], adj(roofC, 8), 'rgba(0,0,0,.5)', 1.2);
+    c.fillStyle = '#f6f0dc'; c.beginPath(); c.arc(tx, -th + 12, 6.4, 0, 7); c.fill(); c.strokeStyle = '#3a2a1a'; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(tx, -th + 12); c.lineTo(tx, -th + 8); c.moveTo(tx, -th + 12); c.lineTo(tx + 3, -th + 12); c.stroke();
+    c.fillStyle = '#2a1a14'; for (let k = 0; k < 4; k++) c.fillRect(tx - 5, -th + 26 + k * 12, 10, 6);
+    poly(c, [[-w / 2 + 14, yT + 4], [w / 2 - 50, yT + 4], [w / 2 - 50, yT + 17], [-w / 2 + 14, yT + 17]], '#d8382a', '#fff', 1.2); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('BOMBEROS', (-w / 2 + 14 + w / 2 - 50) / 2, yT + 14.5);
   }
   if (kind === 'costmart') { // banner grande y carros de compra
     poly(c, [[-w / 2 + 8, yT + 5], [w / 2 - 8, yT + 5], [w / 2 - 8, yT + 21], [-w / 2 + 8, yT + 21]], '#c0392b', '#fff', 1.4);
