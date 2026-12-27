@@ -23,8 +23,8 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
 <title>Build a Town</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-  html,body{margin:0;height:100%;height:100dvh;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overflow:hidden;background:#4a7a36;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;overscroll-behavior:none;color:#3a2410}
-  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(1.2) contrast(1.07) brightness(1.04) sepia(.05)}
+  html,body{margin:0;height:100%;height:100dvh;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overflow:hidden;background:#2b5a22;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;overscroll-behavior:none;color:#3a2410}
+  canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:block;filter:saturate(1.2) contrast(1.07) brightness(1.04) sepia(.05)}
   #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));background:linear-gradient(#3b2a14,#5a4020);color:#fff;font-size:14px;box-shadow:0 2px 6px #0008;flex-wrap:wrap}
   #top .clock{display:flex;align-items:center;gap:6px;font-weight:800;min-width:120px}
   #top .bar{width:90px;height:12px;border-radius:6px;background:#0006;overflow:hidden;border:1px solid #0008}
@@ -115,7 +115,9 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
 
   /* ============ SKIN DE JUEGO (v2) ============ */
   :root{--ink:#2a1708;--gold:#f7c948;--gold2:#e8a817;--cream:#fff3cf;--wood:#4a3018;--wood2:#2f1d0e;--font:ui-rounded,"SF Pro Rounded","Nunito","Arial Rounded MT Bold",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  html,body{font-family:var(--font)}
+  html,body{font-family:var(--font);background:#2b5a22}
+  html{height:100%;height:-webkit-fill-available}body{min-height:100vh;min-height:100lvh;position:fixed;left:0;top:0;right:0;bottom:0}
+  #screen{height:100vh;height:100lvh;bottom:auto}#overlay{height:100vh;height:100lvh;bottom:auto}
   body{font-weight:700}
   /* botones 3D */
   button{border:3px solid var(--ink);border-radius:14px;background:linear-gradient(#fffaf0,#f3dd9c);color:var(--ink);box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 0 #0002,0 4px 0 var(--ink),0 6px 10px #0005;text-shadow:0 1px 0 #fff8;font-weight:900;letter-spacing:.2px;transition:transform .06s,filter .12s}
@@ -127,7 +129,7 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   button.blue{background:linear-gradient(#9ad0ff,#3a82d6);color:#fff;text-shadow:0 2px 0 #153f7a;border-color:#12356a;box-shadow:inset 0 2px 0 #fff7,inset 0 -3px 0 #0002,0 4px 0 #12356a,0 6px 10px #0005}
   button small{font-weight:700}
   /* ventanas (tarjetas) */
-  #screen{background:radial-gradient(ellipse at 30% 40%,rgba(10,30,10,.35),rgba(5,12,5,.78));backdrop-filter:blur(2px)}
+  #screen{background:radial-gradient(ellipse at 30% 40%,rgba(10,30,10,.55),rgba(5,12,5,.85));}
   #screen .card,#overlay .card{background:linear-gradient(#fff8dc,#f6dc92);border:4px solid var(--ink);border-radius:22px;box-shadow:0 0 0 4px var(--gold),0 0 0 8px var(--ink),0 18px 50px #000c;padding:42px 24px 22px;position:relative;animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
   #screen .card>h2:first-child,#overlay .card>h2:first-child{position:absolute;left:50%;top:-22px;transform:translateX(-50%);margin:0;padding:8px 34px;border-radius:12px;background:linear-gradient(#e8553f,#b32a18);color:#fff;font-size:20px;letter-spacing:1.5px;text-transform:uppercase;border:3px solid var(--ink);text-shadow:0 2px 0 #5a1208;box-shadow:inset 0 2px 0 #fff6,0 4px 0 var(--ink);white-space:nowrap}
   @keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
@@ -141,7 +143,7 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   body[data-screen=menu] #screen{padding:0;overflow:auto}
   .title{display:flex;align-items:center;justify-content:center;gap:clamp(18px,5vw,72px);width:100%;max-width:1100px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));animation:pop .4s both}
   .logo{flex:1 1 360px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-  .emblem{width:clamp(110px,20vw,190px);height:auto;border-radius:22%;filter:drop-shadow(0 8px 0 #0006) drop-shadow(0 0 18px #ffe27a66);animation:bobl 3s ease-in-out infinite}
+  .skyline{width:min(100%,560px);height:auto;aspect-ratio:1040/520;border-radius:26px;background:linear-gradient(#3aa0ee 0%,#9ad8ff 62%,#bfe9ff 63%,#6cc24a 63.5%,#3f8f2e 100%);border:4px solid var(--ink);box-shadow:0 0 0 4px var(--gold),0 0 0 8px var(--ink),0 14px 30px #000a;margin-bottom:6px}
   @keyframes bobl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
   .title h1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 .22em;line-height:.95;font-size:clamp(44px,9vw,96px);font-weight:900;letter-spacing:1px;color:var(--gold);-webkit-text-stroke:0;text-shadow:0 0 0 var(--ink),4px 0 0 var(--ink),-4px 0 0 var(--ink),0 4px 0 var(--ink),0 -4px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink),0 9px 0 #7a3a08,0 14px 22px #000a;transform:rotate(-2deg)}
   .title h1 .l2{font-size:.55em;color:#fff;transform:translateY(-.1em)}
@@ -159,8 +161,8 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   .t-green i{background:linear-gradient(#a8f07a,#4aa63a)}.t-blue i{background:linear-gradient(#a8d8ff,#3a82d6)}.t-red i{background:linear-gradient(#ffb0a0,#e8553f)}.t-purple i{background:linear-gradient(#e0b8ff,#8a4ad6)}.t-orange i{background:linear-gradient(#ffd08a,#e8861a)}.t-gold i{background:linear-gradient(#fff0a0,#e8b817)}.t-teal i{background:linear-gradient(#a0f0e0,#2aa89a)}
   .mrow2{display:flex;gap:12px;justify-content:center}
   .round.inst{width:auto;border-radius:24px;padding:0 16px;flex-direction:row;gap:6px;font-size:18px}.round.inst small{font-size:13px}
-  @media (max-width:760px),(max-height:560px){.title{flex-direction:column;gap:8px;justify-content:flex-start}.logo{flex:none}.emblem{width:84px}.menucol{width:100%;max-width:520px;gap:10px;flex:none}.play{min-height:64px;padding:8px 16px}.play b{font-size:24px}.play i{width:48px;height:48px;font-size:28px}.tile{min-height:54px}.chips{display:none}.tag{margin:0}}
-  @media (max-height:560px) and (min-width:761px){.title{flex-direction:row;align-items:center}.title h1{font-size:44px}.emblem{width:84px}.chips{display:flex}.menucol{max-width:430px;gap:8px}.play{min-height:56px}.play b{font-size:22px}.tile{min-height:46px;padding:5px 8px}.tile i{width:32px;height:32px;font-size:18px}}
+  @media (max-width:760px),(max-height:560px){.skyline{width:min(100%,300px)}.title{flex-direction:column;gap:8px;justify-content:flex-start}.logo{flex:none}.menucol{width:100%;max-width:520px;gap:10px;flex:none}.play{min-height:64px;padding:8px 16px}.play b{font-size:24px}.play i{width:48px;height:48px;font-size:28px}.tile{min-height:54px}.chips{display:none}.tag{margin:0}}
+  @media (max-height:560px) and (min-width:761px){.title{flex-direction:row;align-items:center}.title h1{font-size:44px}.chips{display:flex}.menucol{max-width:430px;gap:8px}.play{min-height:56px}.play b{font-size:22px}.tile{min-height:46px;padding:5px 8px}.tile i{width:32px;height:32px;font-size:18px}}
 
   /* ---- SELECCIÓN DE NIVELES ---- */
   body[data-screen=levels] #screen{padding:0;align-items:flex-start}
@@ -229,7 +231,7 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   body:not([data-screen=game]) #hint,body:not([data-screen=game]) #skiptut,body:not([data-screen=game]) #arrow{display:none!important}
 </style>
 </head>
-<body>
+<body data-screen="menu">
 <canvas id="c"></canvas>
 <div id="top"></div>
 <div id="bottom"></div>

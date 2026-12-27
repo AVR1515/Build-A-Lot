@@ -240,16 +240,45 @@ function say(msg: string, bad = true, ms = 2200) {
 }
 
 // ---------- cámara ----------
-const bg = document.createElement('canvas'); bg.width = (WORLD_W + 2 * MARGIN) * 2; bg.height = WORLD_H * 2;
+const VM = 180; // margen vertical extra del fondo (se refleja) para que nunca se vean franjas vacías
+const bg = document.createElement('canvas'); bg.width = (WORLD_W + 2 * MARGIN) * 2; bg.height = (WORLD_H + 2 * VM) * 2;
 const bgc = bg.getContext('2d')!;
 function paintLevelBg() {
-  bgc.setTransform(1, 0, 0, 1, 0, 0); bgc.clearRect(0, 0, bg.width, bg.height); bgc.setTransform(2, 0, 0, 2, MARGIN * 2, 0);
+  bgc.setTransform(1, 0, 0, 1, 0, 0); bgc.clearRect(0, 0, bg.width, bg.height); bgc.setTransform(2, 0, 0, 2, MARGIN * 2, VM * 2);
   setTheme(lv.theme); paintBackground(bgc, g.lots.map(l => ({ x: l.cx, y: l.by })), lv.theme);
+  // refleja el borde superior e inferior hacia los márgenes verticales
+  const w2 = bg.width, v2 = VM * 2, h2 = WORLD_H * 2;
+  bgc.setTransform(1, 0, 0, 1, 0, 0);
+  bgc.save(); bgc.translate(0, v2); bgc.scale(1, -1); bgc.drawImage(bg, 0, v2, w2, v2, 0, 0, w2, v2); bgc.restore();
+  bgc.save(); bgc.translate(0, v2 + h2 + v2); bgc.scale(1, -1); bgc.drawImage(bg, 0, v2 + h2 - v2, w2, v2, 0, 0, w2, v2); bgc.restore();
 }
 const view = { s: 1, ox: 0, oy: 0, fit: 1, x: 0, y: 0, w: 0, h: 0 };
 let W = 0, H = 0, dpr = 1;
+function drawSkyline() {
+  const cv = document.getElementById('skyline') as HTMLCanvasElement | null; if (!cv) return;
+  const c = cv.getContext('2d')!; c.clearRect(0, 0, cv.width, cv.height);
+  const prev = lv.theme; setTheme('verano'); setNight(0);
+  // sol y nubes
+  const sun = c.createRadialGradient(840, 120, 8, 840, 120, 150); sun.addColorStop(0, '#fff7c2'); sun.addColorStop(0.35, '#ffe27a88'); sun.addColorStop(1, '#ffe27a00'); c.fillStyle = sun; c.fillRect(600, -40, 440, 320);
+  // grúa
+  c.save(); c.translate(600, 470); c.strokeStyle = '#2a1708'; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.fillStyle = '#f7bd2a'; c.lineWidth = 7; c.beginPath(); c.rect(-12, -360, 24, 360); c.fill(); c.stroke();
+  c.lineWidth = 3.5; c.beginPath(); for (let y = 0; y < 360; y += 36) { c.moveTo(-12, -y); c.lineTo(12, -y - 36); c.moveTo(12, -y); c.lineTo(-12, -y - 36); } c.stroke();
+  c.lineWidth = 7; c.beginPath(); c.rect(-200, -400, 430, 26); c.fill(); c.stroke();
+  c.lineWidth = 3.5; c.beginPath(); for (let x = -190; x < 220; x += 40) { c.moveTo(x, -374); c.lineTo(x + 20, -400); c.lineTo(x + 40, -374); } c.stroke();
+  c.fillStyle = '#6a6a72'; c.lineWidth = 6; c.beginPath(); c.rect(-200, -374, 46, 26); c.fill(); c.stroke();
+  c.fillStyle = '#e8553f'; c.beginPath(); c.moveTo(-14, -400); c.lineTo(0, -430); c.lineTo(14, -400); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 4; c.beginPath(); c.moveTo(196, -374); c.lineTo(196, -290); c.stroke();
+  c.fillStyle = '#e8553f'; c.lineWidth = 5; c.beginPath(); c.rect(178, -290, 36, 26); c.fill(); c.stroke();
+  c.restore();
+  // edificios del propio juego, de menor a mayor
+  const row: [Kind, number, number, number][] = [['rancho', 1, 110, 1.7], ['colonial', 2, 320, 1.7], ['tudor', 3, 560, 1.8], ['finca', 4, 790, 1.7], ['castillo', 5, 960, 1.15]];
+  for (const [k, s, x, sc] of row) { c.save(); c.translate(x, 480); c.scale(sc, sc); drawBuilding(c, k, s, 0, palOf(k)); c.restore(); }
+  setTheme(prev);
+}
+
 function layoutView(reset = false) {
-  dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2); W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = W * dpr; canvas.height = H * dpr; }
   const inGame = screen === 'game' || screen === 'pause' || screen === 'editor';
   view.x = 0; view.y = inGame ? top.offsetHeight : 0; view.w = W; view.h = H - view.y - (inGame ? bottom.offsetHeight : 0);
@@ -270,9 +299,9 @@ function ensureSelectedVisible() {
   clampCam();
 }
 function clampCam() {
-  const ww = (WORLD_W + 2 * MARGIN) * view.s, wh = WORLD_H * view.s, m = MARGIN * view.s;
+  const ww = (WORLD_W + 2 * MARGIN) * view.s, wh = (WORLD_H + 2 * VM) * view.s, m = MARGIN * view.s, vm = VM * view.s;
   view.ox = ww <= view.w ? view.x + m + (view.w - ww) / 2 : Math.min(view.x + m, Math.max(view.x + view.w - ww + m, view.ox));
-  view.oy = wh <= view.h ? view.y + (view.h - wh) / 2 : Math.min(view.y, Math.max(view.y + view.h - wh, view.oy));
+  view.oy = wh <= view.h ? view.y + (view.h - wh) / 2 + vm : Math.min(view.y + vm, Math.max(view.y + view.h - wh + vm, view.oy));
 }
 const toWorld = (sx: number, sy: number) => ({ x: (sx - view.ox) / view.s, y: (sy - view.oy) / view.s });
 
@@ -361,7 +390,7 @@ function renderScreen() {
   if (screen === 'menu') {
     const totStars = progress.stars.reduce((a, b) => a + (b || 0), 0), done = progress.stars.filter(Boolean).length;
     const tile = (m: string, ico: string, label: string, sub: string, cls = '') => `<button class="tile ${cls}" data-m="${m}"><i>${ico}</i><span><b>${label}</b><small>${sub}</small></span></button>`;
-    h = `<div class="title"><div class="logo"><img class="emblem" src="./icon.svg" alt="Build a Town" draggable="false">
+    h = `<div class="title"><div class="logo"><canvas class="skyline" id="skyline" width="1040" height="520"></canvas>
       <h1><span class="l1">BUILD</span><span class="l2">a</span><span class="l1">TOWN</span></h1><p class="tag">Compra solares · construye · cobra rentas</p>
       <div class="chips"><span class="chip">🏘️ ${done}/${TOTAL_LEVELS} niveles</span><span class="chip">⭐ ${totStars}/${TOTAL_LEVELS * 3}</span><span class="chip">🏆 ${progress.ach.length}/${ACH.length}</span></div></div>
       <div class="menucol">${hasSave() ? '<button class="play" data-m="continue"><i>▶</i><span><b>CONTINUAR</b><small>Sigue tu partida</small></span></button>' : '<button class="play" data-m="campaign"><i>▶</i><span><b>JUGAR</b><small>Campaña · 35 niveles</small></span></button>'}
@@ -393,6 +422,7 @@ function renderScreen() {
     <button class="bad" data-o="reset">Borrar progreso</button><button class="alt" data-m="${prevScreen}">← Volver</button></div>`;
   else if (screen === 'pause') h = `<div class="card"><h2>Pausa</h2><button data-m="resumeGame">Reanudar</button><button data-m="restart">Reiniciar nivel</button><button data-o="music">Música: ${settings.music ? 'Sí' : 'No'}</button><button data-o="sfx">Efectos: ${settings.sfx ? 'Sí' : 'No'}</button><button class="alt" data-m="exit">Salir al menú</button></div>`;
   screenEl.innerHTML = h;
+  if (screen === 'menu') drawSkyline();
 }
 let prevScreen: 'menu' | 'pause' = 'menu';
 screenEl.addEventListener('click', e => {
@@ -494,7 +524,7 @@ function render(now: number) {
   ctx.save(); ctx.beginPath(); ctx.rect(view.x, view.y, view.w, view.h); ctx.clip();
   ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
   { const ph = ((g.elapsed % 300) / 300); setNight(Math.max(0, (0.5 - 0.5 * Math.cos(2 * Math.PI * ph) - 0.5) / 0.5)); }
-  ctx.drawImage(bg, -MARGIN, 0, WORLD_W + 2 * MARGIN, WORLD_H);
+  ctx.drawImage(bg, -MARGIN, -VM, WORLD_W + 2 * MARGIN, WORLD_H + 2 * VM);
   // trabajadores libres paseando por los caminos
   const fw = Math.max(0, free());
   for (let i = 0; i < fw; i++) { const row = i % 3, sp = 16 + (i % 3) * 5, x = ((t * sp + i * 311) % (WORLD_W + 160)) - 80; drawWorker(ctx, x, roadY(row, x) + 6 + (i % 2) * 8, t, i, false, 1); }
@@ -513,7 +543,7 @@ function render(now: number) {
     ctx.restore();
   }
   { const ph = ((g.elapsed % 300) / 300), dk = Math.max(0, (0.5 - 0.5 * Math.cos(2 * Math.PI * ph) - 0.5) / 0.5);
-    ctx.fillStyle = `rgba(12,22,70,${dk * 0.38})`; ctx.fillRect(-MARGIN, 0, WORLD_W + 2 * MARGIN, WORLD_H); }
+    ctx.fillStyle = `rgba(12,22,70,${dk * 0.38})`; ctx.fillRect(-MARGIN, -VM, WORLD_W + 2 * MARGIN, WORLD_H + 2 * VM); }
   if (!progress.calm) drawAmbient(ctx, t, lv.theme);
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t -= 1 / 60; f.y -= 0.7; if (f.t <= 0) { floats.splice(i, 1); continue; }
@@ -845,6 +875,9 @@ function frame(now: number) {
 
 // ---------- arranque ----------
 addEventListener('resize', () => { uiKey = ''; layoutView(); });
+window.visualViewport?.addEventListener('resize', () => { uiKey = ''; layoutView(); });
+addEventListener('orientationchange', () => setTimeout(() => { uiKey = ''; layoutView(); }, 250));
+if (/[?&]debug/.test(location.search)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:60px;z-index:99999;background:#000c;color:#0f0;font:11px monospace;padding:4px 6px;pointer-events:none;white-space:pre'; document.body.appendChild(d); setInterval(() => { const cs = getComputedStyle(document.documentElement); d.textContent = `inner ${innerWidth}x${innerHeight} client ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}\nvv ${visualViewport?.width}x${visualViewport?.height} canvas ${canvas.clientWidth}x${canvas.clientHeight}\npantalla ${screen} dpr ${devicePixelRatio} standalone ${isStandalone()}`; void cs; }, 500); }
 document.body.classList.toggle('calm', !!progress.calm);
 paintLevelBg(); renderScreen(); layoutView(true);
 requestAnimationFrame(frame);
