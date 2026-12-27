@@ -210,3 +210,9 @@ Contraste con la wiki del juego original; se reescribió la economía y los nive
 - **35 niveles en 8 barrios** (3+3+4+5×5) con las metas del recorrido del original: planos, demoler, inspeccionar, trabajadores totales, banco donando, permisos, casas por estrellas y tipo, edificios en solar premier, sin solares vacíos, renta y efectivo. Los niveles 32–35 son extrapolados.
 - Bot de balance reescrito: 35/35 a ritmo 1, 6 y 12 s; plazos fijados a ≈3,4× el tiempo del bot.
 - Partidas guardadas antiguas se descartan (claves v5 / progreso v2).
+
+## PWA
+- Manifiesto (standalone, iconos PNG 192/512 + maskable, apple-touch-icon 180), metaetiquetas de iOS (barra de estado translúcida, título).
+- Service worker v2: precarga de la página y de los archivos con hash, caché primero para `/assets/`, red primero para la página, sin conexión funciona (probado).
+- Botón «Instalar la app» (Chrome/Android: aviso nativo; iPad/iPhone: instrucción de Safari), pantalla siempre activa durante la partida (Wake Lock), audio en pausa al salir de la app y guardado al ocultarse.
+- Diagnóstico: si el script falla al iniciar, se muestra el error en pantalla.

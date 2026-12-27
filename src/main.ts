@@ -1,7 +1,7 @@
 // Construye tu Pueblo — juego de gestión inmobiliaria (original)
 import { Theme, setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawFace, drawCoin, drawWorker, drawBubble } from './art';
 import { Goal, HOODS, TOTAL_LEVELS, hoodOf, hoodStart, isHoodLast, HOOD_SIZES, makeLevel, makeChallenge, makeCreative, editorLevel, defaultEditor, EditorData, Level } from './levels';
-import { sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
+import { suspendAudio, sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
 
 type LotState = 'venta' | 'propio' | 'obra' | 'edif';
 type IssueKind = 'electrico' | 'tuberia' | 'techo';
@@ -234,9 +234,9 @@ let npcTemp: { who: 'mayor' | 'foreman'; text: string; until: number } | null = 
 let introOpen = false;
 const mayorIdx = () => (g.levelId >= 0 && !g.mode ? hoodOf(g.levelId) : 0);
 function npcSay(who: 'mayor' | 'foreman', text: string, ms = 4200) { npcTemp = { who, text, until: performance.now() + ms }; }
-function say(msg: string, bad = true) {
+function say(msg: string, bad = true, ms = 2200) {
   const t = $('toast'); t.textContent = msg; t.style.display = 'block'; if (bad) sfx('error');
-  clearTimeout(toastH); toastH = window.setTimeout(() => (t.style.display = 'none'), 2200);
+  clearTimeout(toastH); toastH = window.setTimeout(() => (t.style.display = 'none'), ms);
 }
 
 // ---------- cámara ----------
@@ -334,7 +334,20 @@ function importSave() {
   } catch { say('Código no válido'); }
 }
 function saveNow() { if (g && g.status === 'play' && (screen === 'game' || screen === 'pause')) localStorage.setItem(SAVE_KEY, JSON.stringify(g)); }
-window.addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+window.addEventListener('pagehide', saveNow);
+// ---------- PWA: instalación, pantalla siempre activa y silencio al salir de la app ----------
+let installEv: any = null, wake: any = null, wakeTry = 0;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canInstall = () => !isStandalone() && (!!installEv || isIOS());
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (screen === 'menu') renderScreen(); });
+window.addEventListener('appinstalled', () => { installEv = null; if (screen === 'menu') renderScreen(); });
+async function keepAwake() { try { if (document.visibilityState === 'visible' && screen === 'game' && !wake && 'wakeLock' in navigator && performance.now() - wakeTry > 5000) { wakeTry = performance.now(); wake = await (navigator as any).wakeLock.request('screen'); wake.addEventListener('release', () => (wake = null)); } } catch { wake = null; } }
+function installApp() {
+  if (installEv) { installEv.prompt(); installEv.userChoice?.finally?.(() => { installEv = null; renderScreen(); }); }
+  else say('En Safari: toca Compartir ⬆️ y luego «Añadir a pantalla de inicio»', false, 6000);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); suspendAudio(true); } else { suspendAudio(false); keepAwake(); } });
 function go(s: typeof screen) {
   saveNow();
   screen = s; document.body.dataset.screen = s; overlay.style.display = 'none';
@@ -346,7 +359,7 @@ function renderScreen() {
   screenEl.style.display = 'flex';
   let h = '';
   if (screen === 'menu') h = `<div class="card menu"><h1>Construye<br>tu Pueblo</h1><p class="sub">Compra solares, construye, mejora, cobra rentas y cumple las metas antes de que acabe el tiempo.</p>
-    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="editor">Editor de niveles</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button></div>`;
+    ${hasSave() ? '<button data-m="continue">▶ Continuar</button>' : ''}<button data-m="campaign">Campaña</button><button data-m="casual">Modo Casual</button><button data-m="challenge">Desafío infinito${progress.best ? ` (mejor: ${progress.best})` : ''}</button><button data-m="creative">Modo Creativo</button><button data-m="editor">Editor de niveles</button><button data-m="ach">Logros (${progress.ach.length}/${ACH.length})</button><button data-m="help">Cómo jugar</button><button data-m="options">Opciones</button>${canInstall() ? '<button class="alt" data-m="install">📲 Instalar la app</button>' : ''}</div>`;
   else if (screen === 'levels') {
     h = `<div class="card levels"><h2>${mode === 'campaign' ? 'Campaña' : 'Modo Casual (sin límite de tiempo)'}</h2>` + HOODS.map((hd, hi) => `<div class="hood ${hd.theme}"><b>${hd.name}</b><small>${hd.blurb}</small><div class="lvls">${Array.from({ length: HOOD_SIZES[hi] }, (_, j) => {
       const id = hoodStart(hi) + j, locked = mode === 'campaign' && id > progress.unlocked, st = sStars(id);
@@ -395,6 +408,7 @@ screenEl.addEventListener('click', e => {
     case 'help': go('help'); break;
     case 'ach': go('ach'); break;
     case 'options': prevScreen = 'menu'; go('options'); break;
+    case 'install': installApp(); break;
     case 'menu': go('menu'); break;
     case 'resumeGame': go('game'); break;
     case 'restart': restartCurrent(); break;
@@ -802,6 +816,7 @@ addEventListener('keydown', e => {
 
 function frame(now: number) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
+  if (!wake && screen === 'game') keepAwake();
   if (!introOpen) tick(dt * speed); render(now); ui(); tutArrow();
   const sb = document.getElementById('sellbar'); if (sb && selected?.selling) sb.style.width = (100 * (1 - selected.selling.t / selected.selling.total)) + '%';
   const rb = document.getElementById('rentbar'); if (rb) rb.style.width = (100 * rentT / RENT_EVERY) + '%';

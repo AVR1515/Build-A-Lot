@@ -12,6 +12,7 @@ function ensure() {
   sfxG = ac.createGain(); sfxG.gain.value = 0.9; sfxG.connect(master);
   return ac;
 }
+export function suspendAudio(hide: boolean) { if (!ac) return; if (hide) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
 export function unlock() { const a = ensure(); if (a && a.state === 'suspended') a.resume(); }
 
 function tone(freq: number, t: number, dur: number, type: OscillatorType, vol: number, dest: AudioNode, slide = 0) {

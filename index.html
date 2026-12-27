@@ -2,12 +2,24 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
+<script>
+(function(){var errs=[];function show(){var d=document.getElementById('diag');if(!d){d=document.createElement('pre');d.id='diag';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fff;color:#b00020;border:3px solid #b00020;border-radius:10px;padding:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:80vh;overflow:auto;touch-action:auto;-webkit-user-select:text;user-select:text';(document.body||document.documentElement).appendChild(d);}d.textContent='Error al iniciar el juego (envía una captura de esto):\n'+errs.join('\n')+'\n'+navigator.userAgent;}
+window.addEventListener('error',function(e){errs.push((e.message||('fallo al cargar '+(e.target&&(e.target.src||e.target.href)||'recurso')))+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(0,4).join('\n'):''));show();},true);
+window.addEventListener('unhandledrejection',function(e){errs.push('promesa: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason));show();});
+setTimeout(function(){if(!window.__game){errs.push('El script principal no arrancó (no se cargó o falló al inicio).');show();}},5000);})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Mi Pueblo" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="description" content="Construye tu Pueblo: juego de gestión inmobiliaria. Compra solares, construye casas, cobra rentas y haz crecer tu barrio." />
 <meta name="theme-color" content="#4a7c3a" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="./icon.svg" />
+<link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <title>Construye tu Pueblo</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
