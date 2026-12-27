@@ -284,7 +284,9 @@ function drawSkyline() {
   setTheme(prev);
 }
 
+function measureGap() { const a = document.getElementById('probe')?.getBoundingClientRect().height ?? 0, b = document.getElementById('probe2')?.getBoundingClientRect().height ?? 0; const gap = Math.max(0, Math.min(120, Math.round(a - b))); document.documentElement.style.setProperty('--gap', gap + 'px'); }
 function layoutView(reset = false) {
+  measureGap();
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = W * dpr; canvas.height = H * dpr; }
   const inGame = screen === 'game' || screen === 'pause' || screen === 'editor';
@@ -884,7 +886,7 @@ function frame(now: number) {
 addEventListener('resize', () => { uiKey = ''; layoutView(); });
 window.visualViewport?.addEventListener('resize', () => { uiKey = ''; layoutView(); });
 addEventListener('orientationchange', () => setTimeout(() => { uiKey = ''; layoutView(); }, 250));
-if (/[?&]debug/.test(location.search)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:60px;z-index:99999;background:#000c;color:#0f0;font:11px monospace;padding:4px 6px;pointer-events:none;white-space:pre'; document.body.appendChild(d); setInterval(() => { const cs = getComputedStyle(document.documentElement); d.textContent = `inner ${innerWidth}x${innerHeight} client ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}\nvv ${visualViewport?.width}x${visualViewport?.height} canvas ${canvas.clientWidth}x${canvas.clientHeight}\npantalla ${screen} dpr ${devicePixelRatio} standalone ${isStandalone()}`; void cs; }, 500); }
+if (/[?&]debug/.test(location.search)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:60px;z-index:99999;background:#000c;color:#0f0;font:11px monospace;padding:4px 6px;pointer-events:none;white-space:pre'; document.body.appendChild(d); setInterval(() => { const cs = getComputedStyle(document.documentElement); d.textContent = `lvh ${document.getElementById('probe')?.getBoundingClientRect().height} 100% ${document.getElementById('probe2')?.getBoundingClientRect().height} gap ${getComputedStyle(document.documentElement).getPropertyValue('--gap')}\ninner ${innerWidth}x${innerHeight} client ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}\nvv ${visualViewport?.width}x${visualViewport?.height} canvas ${canvas.clientWidth}x${canvas.clientHeight}\npantalla ${screen} dpr ${devicePixelRatio} standalone ${isStandalone()}`; void cs; }, 500); }
 document.body.classList.toggle('calm', !!progress.calm);
 paintLevelBg(); renderScreen(); layoutView(true);
 requestAnimationFrame(frame);

@@ -24,7 +24,7 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
   html,body{margin:0;height:100%;height:100dvh;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overflow:hidden;background:#2b5a22;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;overscroll-behavior:none;color:#3a2410}
-  canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:block;filter:saturate(1.2) contrast(1.07) brightness(1.04) sepia(.05)}
+  canvas#c{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;height:max(100lvh,calc(100% + env(safe-area-inset-bottom,0px)));display:block;filter:saturate(1.2) contrast(1.07) brightness(1.04) sepia(.05)}
   #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));background:linear-gradient(#3b2a14,#5a4020);color:#fff;font-size:14px;box-shadow:0 2px 6px #0008;flex-wrap:wrap}
   #top .clock{display:flex;align-items:center;gap:6px;font-weight:800;min-width:120px}
   #top .bar{width:90px;height:12px;border-radius:6px;background:#0006;overflow:hidden;border:1px solid #0008}
@@ -116,7 +116,10 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   /* ============ SKIN DE JUEGO (v2) ============ */
   :root{--ink:#2a1708;--gold:#f7c948;--gold2:#e8a817;--cream:#fff3cf;--wood:#4a3018;--wood2:#2f1d0e;--font:ui-rounded,"SF Pro Rounded","Nunito","Arial Rounded MT Bold",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   html,body{font-family:var(--font);background:#2b5a22}
-  html{height:100%;height:-webkit-fill-available}body{min-height:100vh;min-height:100lvh;position:fixed;left:0;top:0;right:0;bottom:0}
+  html,body{height:100%;height:100vh;height:100lvh;min-height:-webkit-fill-available;margin:0;overflow:hidden}
+  :root{--gap:0px}
+  #bottom{bottom:calc(var(--gap)*-1);padding-bottom:calc(env(safe-area-inset-bottom) + var(--gap))}
+  #probe{position:fixed;left:0;top:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none}#probe2{position:fixed;left:0;top:0;bottom:0;width:1px;visibility:hidden;pointer-events:none}
   #screen{height:100vh;height:100lvh;bottom:auto}#overlay{height:100vh;height:100lvh;bottom:auto}
   body{font-weight:700}
   /* botones 3D */
@@ -231,7 +234,7 @@ setTimeout(function(){if(!window.__game){errs.push('El script principal no arran
   body:not([data-screen=game]) #hint,body:not([data-screen=game]) #skiptut,body:not([data-screen=game]) #arrow{display:none!important}
 </style>
 </head>
-<body data-screen="menu">
+<body data-screen="menu"><div id="probe"></div><div id="probe2"></div>
 <canvas id="c"></canvas>
 <div id="top"></div>
 <div id="bottom"></div>
