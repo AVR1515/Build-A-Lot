@@ -1,5 +1,6 @@
 // Build a Town — juego de gestión inmobiliaria (original)
 import { Theme, setNight, drawAmbient, Kind, isHouse, MARGIN, WORLD_W, WORLD_H, roadY, setTheme, paintBackground, drawBuilding, drawSite, drawForSale, drawEmptyLot, drawStars, drawFace, drawCoin, drawWorker, drawBubble } from './art';
+import { startIconize, iconImg } from './icons';
 import { Goal, HOODS, TOTAL_LEVELS, hoodOf, hoodStart, isHoodLast, HOOD_SIZES, makeLevel, makeChallenge, makeCreative, editorLevel, defaultEditor, EditorData, Level } from './levels';
 import { suspendAudio, sfx, unlock, startMusic, setMusic, setVolume, settings, analyze } from './audio';
 
@@ -711,7 +712,7 @@ function drawTabArt(c: CanvasRenderingContext2D, t: Tab) {
   const bg = { money: ['#8fdc7a', '#2f8c32'], workers: ['#f6d56a', '#c98a14'], mats: ['#e07a6a', '#a02a24'], plans: ['#9fd0ea', '#3d7fa8'] }[t];
   const gr = c.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); c.fillStyle = gr; c.fillRect(0, 0, 140, 120);
   if (t === 'money') { for (let s = 0; s < 3; s++) for (let k = 0; k < 5; k++) { const x = 14 + s * 38, y = 92 - k * 9 - (s === 1 ? 8 : 0); c.fillStyle = '#4a9a4a'; c.fillRect(x, y, 34, 9); c.fillStyle = '#9ade8a'; c.fillRect(x, y, 34, 3); c.strokeStyle = '#1f5a22'; c.strokeRect(x + 0.5, y + 0.5, 33, 8); c.fillStyle = '#e8f6d8'; c.fillRect(x + 12, y + 3, 10, 4); } c.font = 'bold 26px system-ui'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('$', 70, 36); }
-  else if (t === 'workers') { c.font = '64px system-ui'; c.textAlign = 'center'; c.fillText('👷', 70, 82); }
+  else if (t === 'workers') { { const im = iconImg('worker'); if (im) c.drawImage(im, 22, 24, 96, 96); } }
   else if (t === 'mats') { for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#d2a05a' : '#c08a44'; c.fillRect(18, 100 - k * 13, 104, 12); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(18, 110 - k * 13, 104, 2); c.strokeStyle = 'rgba(90,50,10,.5)'; c.beginPath(); c.moveTo(30 + (k * 17) % 50, 100 - k * 13); c.lineTo(36 + (k * 17) % 50, 111 - k * 13); c.stroke(); } }
   else { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; for (let k = 10; k < 140; k += 14) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, 120); c.stroke(); c.beginPath(); c.moveTo(0, k); c.lineTo(140, k); c.stroke(); } c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(30, 96); c.lineTo(30, 58); c.lineTo(70, 28); c.lineTo(110, 58); c.lineTo(110, 96); c.closePath(); c.moveTo(58, 96); c.lineTo(58, 70); c.lineTo(82, 70); c.lineTo(82, 96); c.stroke(); }
 }
@@ -876,7 +877,7 @@ addEventListener('resize', () => { uiKey = ''; layoutView(); });
 window.visualViewport?.addEventListener('resize', () => { uiKey = ''; layoutView(); });
 addEventListener('orientationchange', () => setTimeout(() => { uiKey = ''; layoutView(); }, 250));
 if (/[?&]debug/.test(location.search)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:60px;z-index:99999;background:#000c;color:#0f0;font:11px monospace;padding:4px 6px;pointer-events:none;white-space:pre'; document.body.appendChild(d); setInterval(() => { const cs = getComputedStyle(document.documentElement); d.textContent = `lvh ${document.getElementById('probe')?.getBoundingClientRect().height} 100% ${document.getElementById('probe2')?.getBoundingClientRect().height} gap ${getComputedStyle(document.documentElement).getPropertyValue('--gap')}\ninner ${innerWidth}x${innerHeight} client ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}\nvv ${visualViewport?.width}x${visualViewport?.height} canvas ${canvas.clientWidth}x${canvas.clientHeight}\npantalla ${screen} dpr ${devicePixelRatio} standalone ${isStandalone()}`; void cs; }, 500); }
-document.body.classList.toggle('calm', !!progress.calm);
+startIconize(); document.body.classList.toggle('calm', !!progress.calm);
 paintLevelBg(); renderScreen(); layoutView(true);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => { /* sin SW */ });

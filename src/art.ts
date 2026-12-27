@@ -1,4 +1,5 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
+import { iconImg } from './icons';
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
 export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
@@ -227,7 +228,7 @@ export function drawBubble(c: CanvasRenderingContext2D, icon: string, t: number)
   c.save(); c.translate(0, b); c.fillStyle = '#fff'; c.strokeStyle = '#c52a1c'; c.lineWidth = 2.5;
   c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(-5, 14); c.lineTo(0, 24); c.lineTo(5, 14); c.fillStyle = '#fff'; c.fill(); c.stroke();
-  c.font = '18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(icon, 0, 6); c.restore();
+  const im = iconImg(icon); if (im) c.drawImage(im, -11, -11, 22, 22); else { c.font = '18px system-ui'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(icon, 0, 6); } c.restore();
 }
 
 export function drawForSale(c: CanvasRenderingContext2D, price: string, signOnly = false, premier = false) {
