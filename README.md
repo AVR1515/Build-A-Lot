@@ -38,3 +38,6 @@ El proyecto usa rutas relativas (`base: './'`), así que funciona en `https://us
 - `src/audio.ts` — efectos y música sintetizados con Web Audio
 - `src/main.ts` — reglas, interfaz, menús, progreso y logros
 - `public/` — manifest, icono y service worker
+
+## Novedades inspiradas en la serie Build-a-lot
+- Ofertas de compra −20 % (probabilidad según el mercado), casas en ruinas a mitad de precio, cartas del correo con cheques, récords por nivel, cinta dorada por terminar rápido, colección de regalos de los alcaldes y coches en las calles.

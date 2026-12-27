@@ -59,6 +59,19 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
   ok(R.museoNoPremier && R.museoPremier && R.premierPrecio > 25000, 'el museo sólo se construye en solar premier (más caro)');
   ok(!R.dem0 && R.dem1, 'meta «demoler»'); ok(!R.w0 && R.w1, 'meta «trabajadores»'); ok(!R.d0 && R.d1, 'meta «banco donando»'); ok(!R.p0 && R.p1, 'meta «permisos»');
   ok(R.gift && R.estado === 'won', 'ganar el último nivel de un barrio da regalo');
+  const N = await p.evaluate(() => {
+    const G = window.__game, A = G.api, o = {};
+    G.start(9, false); let g = A.g(); g.money = 5e6; const v = g.lots.find(l => l.state === 'venta' && !l.fsale && !l.premier);
+    const before = g.money, land = A.landOf(v); const rnd = Math.random; Math.random = () => 0; A.act.offer(v); Math.random = rnd;
+    o.ofertaOk = v.state === 'propio' && Math.round(before - g.money) === Math.round(land * 0.8 / 100) * 100;
+    const w = g.lots.find(l => l.state === 'venta' && !l.fsale && !l.premier); Math.random = () => 0.999; A.act.offer(w); Math.random = rnd;
+    o.ofertaFalla = w.state === 'venta' && w.offerT > g.elapsed;
+    G.start(8, false); g = A.g(); g.money = 5e6; const r = g.lots.find(l => l.fsale && l.fsale.issue); o.hayRuina = !!r;
+    if (r) { const p0 = A.fsalePrice(r); const full = Math.round(({ colonial: 75000, tudor: 150000, finca: 300000 })[r.fsale.kind] * 0.5 / 1000) * 1000; o.ruinaMitad = p0 === full; A.act.buy(r); o.ruinaIssue = !!r.issue && A.rentOf(r) === 0; }
+    G.start(3, false); g = A.g(); g.money = 1e6; const c = g.lots[0]; Object.assign(c, { state: 'edif', kind: 'correos', stars: 0, job: null, invested: 0 }); g.mailT = 0.01; const m0 = g.money; G.sim(1); o.carta = g.money > m0;
+    return o;
+  });
+  ok(N.ofertaOk, 'oferta aceptada cuesta −20 %'); ok(N.ofertaFalla, 'oferta rechazada bloquea 25 s'); ok(N.hayRuina, 'hay casa en ruinas en el nivel 9'); ok(N.ruinaMitad, 'ruina cuesta 50 % del valor'); ok(N.ruinaIssue, 'ruina comprada no da renta hasta repararla'); ok(N.carta, 'el correo manda cartas con dinero');
   ok(errs.length === 0, 'sin errores de JS ' + errs.join('|'));
   await b.close();
 })();

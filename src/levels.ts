@@ -113,7 +113,7 @@ function parseLots(spec: string, cols: number, R: () => number) {
     const issue = s.endsWith('!'); if (issue) s = s.slice(0, -1);
     if (s === 'e') out.push({ ...base, state: 'venta', premier });
     else if (s === 'o') out.push({ ...base, state: 'propio', premier });
-    else if (s[0] === 's') out.push({ ...base, state: 'venta', kind: KL[s[1]], stars: +s[2] || 0, premier });
+    else if (s[0] === 's') out.push({ ...base, state: 'venta', kind: KL[s[1]], stars: +s[2] || 0, premier, issue });
     else out.push({ ...base, state: 'edif', kind: KL[s[0]], stars: +s[1] || 0, premier, issue });
   }
   return out;

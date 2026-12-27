@@ -85,6 +85,7 @@ function runBot([id, period]) {
         if (k) buildOn(l, k);
       }
     }
+    if (noEmpty) for (const l of g.lots) if (l.state === 'venta' && l.fsale && g.money > A.fsalePrice(l) + A.landOf(l) + 15000) A.act.buy(l);
     if (noEmpty) for (const l of g.lots) if (l.state === 'venta' && !l.fsale) { const k = ownedH[ownedH.length - 1]; if (g.money > A.landOf(l) + 15000) { A.act.buy(l); if (l.state === 'propio') buildOn(l, k); } }
     // 6) más obreros si hay dinero y trabajo
     if (A.free() < 1 && g.workers < 15 && g.money > A.hireCost(3) * 4) { g.money -= A.hireCost(3); g.workers += 3; }

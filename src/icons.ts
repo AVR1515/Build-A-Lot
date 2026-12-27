@@ -60,6 +60,9 @@ const ICONS: Record<string, string> = {
   bulb: S('<path d="M12 2.5a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.3 1 2.4h6c0-1.1.3-1.8 1-2.4A6.5 6.5 0 0 0 12 2.5z" fill="#ffe27a"/><rect x="9" y="17.5" width="6" height="3" rx="1" fill="#9aa8b0"/>'),
   clip: S('<rect x="4" y="4" width="16" height="18" rx="2" fill="#f0c88a"/><rect x="8" y="2" width="8" height="4" rx="1.5" fill="#9aa8b0"/><path d="M8 11h8M8 15h8" fill="none"/>'),
   inbox: S('<path d="M3 13l3-8h12l3 8v7H3z" fill="#9fd4f0"/><path d="M3 13h5l1.5 3h5L16 13h5" fill="none"/><path d="M12 3.5v6m-2.5-2.5L12 9.5 14.5 7" fill="none" stroke-width="1.8"/>'),
+  mail: S('<rect x="2.5" y="5" width="19" height="14" rx="2" fill="#fff8dc"/><path d="m3 6.5 9 7 9-7" fill="none"/>'),
+  ribbon: S('<circle cx="12" cy="9" r="6.5" fill="#ffd23a"/><circle cx="12" cy="9" r="3.5" fill="#f2a91c"/><path d="M8 14 6 22l6-3 6 3-2-8" fill="#e8553f"/>'),
+  ruin: S('<path d="M3 21V10l6-4v15zM9 21V12l5 2 3-3 4 3v7z" fill="#b9a58a"/><path d="M4 14l4 2M15 16l3 2" fill="none"/>'),
   fort: S('<path d="M2 21V8h4v3h3V8h6v3h3V8h4v13z" fill="#d9d4c8"/><path d="M9 21v-5a3 3 0 0 1 6 0v5z" fill="#7a3b22"/>'),
   hammerX: S('<path d="M5 21 14 12" stroke="#7a3b22" stroke-width="3.6"/><path d="M11 3h8l2 4-3 3-2-2-3 1-3-3z" fill="#9aa8b0"/>'),
 };
@@ -68,7 +71,7 @@ const MAP: Record<string, string> = {
   '🔒': 'lock', '🎁': 'gift', '🏷': 'tag', '🔨': 'hammer', '🪙': 'coin', '🔧': 'wrench', '🏭': 'factory', '🎯': 'target', '🖐': 'hand', '🔥': 'flame', '🕵': 'magnifier', '🔍': 'magnifier', '💥': 'burst',
   '💰': 'moneybag', '👷': 'worker', '🪵': 'log', '📜': 'scroll', '⏸': 'pause', '▶': 'play', '⏩': 'fast', '⏱': 'stopwatch', '✅': 'check', '✔': 'check', '☑': 'boxc', '☐': 'box', '⬜': 'box',
   '🚚': 'truck', '🛁': 'bath', '🪟': 'window', '⚠': 'warn', '🙂': 'smile', '🙁': 'sad', '🌳': 'tree', '🌷': 'tulip', '🏞': 'landscape', '🍂': 'leaf', '❄': 'snow', '🌵': 'cactus', '🌴': 'palm',
-  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '⬆': 'inbox', '⬇': 'inbox',
+  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '✉': 'mail', '🎀': 'ribbon', '🏚': 'ruin', '⬆': 'inbox', '⬇': 'inbox',
 };
 export const iconSvg = (name: string, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ''}</svg>`;
 const strip = (s: string) => s.replace(/\uFE0F/g, '');
