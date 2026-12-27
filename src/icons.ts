@@ -63,6 +63,7 @@ const ICONS: Record<string, string> = {
   mail: S('<rect x="2.5" y="5" width="19" height="14" rx="2" fill="#fff8dc"/><path d="m3 6.5 9 7 9-7" fill="none"/>'),
   ribbon: S('<circle cx="12" cy="9" r="6.5" fill="#ffd23a"/><circle cx="12" cy="9" r="3.5" fill="#f2a91c"/><path d="M8 14 6 22l6-3 6 3-2-8" fill="#e8553f"/>'),
   ruin: S('<path d="M3 21V10l6-4v15zM9 21V12l5 2 3-3 4 3v7z" fill="#b9a58a"/><path d="M4 14l4 2M15 16l3 2" fill="none"/>'),
+  cloud: S('<path d="M7 17a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 17z" fill="#cfe6ff"/><path d="M8 20l-1 2M12 20l-1 2M16 20l-1 2" stroke="#3a82d6" stroke-width="1.8" fill="none"/>'),
   fort: S('<path d="M2 21V8h4v3h3V8h6v3h3V8h4v13z" fill="#d9d4c8"/><path d="M9 21v-5a3 3 0 0 1 6 0v5z" fill="#7a3b22"/>'),
   hammerX: S('<path d="M5 21 14 12" stroke="#7a3b22" stroke-width="3.6"/><path d="M11 3h8l2 4-3 3-2-2-3 1-3-3z" fill="#9aa8b0"/>'),
 };
@@ -71,7 +72,7 @@ const MAP: Record<string, string> = {
   '🔒': 'lock', '🎁': 'gift', '🏷': 'tag', '🔨': 'hammer', '🪙': 'coin', '🔧': 'wrench', '🏭': 'factory', '🎯': 'target', '🖐': 'hand', '🔥': 'flame', '🕵': 'magnifier', '🔍': 'magnifier', '💥': 'burst',
   '💰': 'moneybag', '👷': 'worker', '🪵': 'log', '📜': 'scroll', '⏸': 'pause', '▶': 'play', '⏩': 'fast', '⏱': 'stopwatch', '✅': 'check', '✔': 'check', '☑': 'boxc', '☐': 'box', '⬜': 'box',
   '🚚': 'truck', '🛁': 'bath', '🪟': 'window', '⚠': 'warn', '🙂': 'smile', '🙁': 'sad', '🌳': 'tree', '🌷': 'tulip', '🏞': 'landscape', '🍂': 'leaf', '❄': 'snow', '🌵': 'cactus', '🌴': 'palm',
-  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '✉': 'mail', '🎀': 'ribbon', '🏚': 'ruin', '⬆': 'inbox', '⬇': 'inbox',
+  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '✉': 'mail', '🎀': 'ribbon', '🏚': 'ruin', '🪓': 'hammer', '📢': 'bolt', '📈': 'bill', '🚑': 'warn', '🚓': 'warn', '🌧': 'cloud', '⬆': 'inbox', '⬇': 'inbox',
 };
 export const iconSvg = (name: string, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ''}</svg>`;
 const strip = (s: string) => s.replace(/\uFE0F/g, '');

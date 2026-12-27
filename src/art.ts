@@ -1,7 +1,7 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { iconImg } from './icons';
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos';
+export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos' | 'policia' | 'hospital' | 'tienda' | 'inmobiliaria' | 'negocios';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -14,6 +14,11 @@ type Tex = 'siding' | 'brick' | 'stucco' | 'stone' | 'wood' | 'metal';
 interface Style { floors: number; w: number; wall: string; roof: string; trim: string; door: string; rh: number; tex: Tex; beams?: boolean; columns?: boolean; tower?: boolean }
 export const STYLE: Record<Kind, Style> = {
   finca:      { floors: 2, w: 150, wall: '#f4f1e8', roof: '#6c7078', trim: '#fff', door: '#2f4f7a', rh: 22, tex: 'siding' },
+  policia:    { floors: 1, w: 124, wall: '#6f86a8', roof: '#2a3550', trim: '#f2efe6', door: '#2f5fa8', rh: 20, tex: 'brick' },
+  hospital:   { floors: 2, w: 146, wall: '#f2f4f6', roof: '#8fa4b8', trim: '#fff', door: '#c8302a', rh: 10, tex: 'stucco' },
+  tienda:     { floors: 1, w: 112, wall: '#f0e2b0', roof: '#b8452e', trim: '#fff', door: '#3a7a3f', rh: 18, tex: 'siding' },
+  inmobiliaria: { floors: 1, w: 110, wall: '#e8dcc0', roof: '#2f6a5a', trim: '#fff', door: '#2f6a5a', rh: 18, tex: 'stucco' },
+  negocios:   { floors: 2, w: 128, wall: '#cfd8e0', roof: '#4a5a6a', trim: '#fff', door: '#2f5fa8', rh: 8, tex: 'metal' },
   bomberos:   { floors: 1, w: 148, wall: '#b8452e', roof: '#4a4a52', trim: '#f4efe2', door: '#d8382a', rh: 14, tex: 'brick' },
   rancho:     { floors: 1, w: 118, wall: '#b8553d', roof: '#3a3a42', trim: '#f4ead0', door: '#4a2c1a', rh: 24, tex: 'brick' },
   colonial:   { floors: 2, w: 108, wall: '#f4f1e6', roof: '#2d2f36', trim: '#ffffff', door: '#26407a', rh: 30, tex: 'siding', columns: true },
@@ -324,7 +329,7 @@ export function paintBackground(c: CanvasRenderingContext2D, lotRects: { x: numb
   for (let i = 0; i < 260; i++) { const x = R() * EXT_W - MARGIN, y = R() * WORLD_H; if (blocked(x, y)) continue; const cols = theme === 'otono' ? ['#c47a2a', '#a8501f'] : theme === 'nieve' ? ['#9dbfa8', '#e6eef2'] : theme === 'desierto' ? ['#9a8a3a', '#c4a060'] : ['#3f8a34', '#b8782a']; c.fillStyle = cols[R() < 0.6 ? 0 : 1]; c.beginPath(); c.ellipse(x, y, 7, 5, 0, 0, 7); c.fill(); }
   if (theme === 'nieve' || theme === 'desierto') { for (let i = 0; i < 60; i++) { const x = R() * EXT_W - MARGIN, y = R() * WORLD_H; if (blocked(x, y)) continue; c.fillStyle = theme === 'desierto' ? '#a8845a' : '#8c929c'; c.beginPath(); c.ellipse(x, y, 9, 6, 0, 0, 7); c.fill(); c.fillStyle = theme === 'desierto' ? '#c8a478' : '#f4f8ff'; c.beginPath(); c.ellipse(x, y - 2, 8, 3.5, 0, 0, 7); c.fill(); } }
 }
-function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, theme: Theme) {
+export function tree(c: CanvasRenderingContext2D, x: number, y: number, k: number, theme: Theme) {
   c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x + 4, y + 2, 12, 5, 0, 0, 7); c.fill();
   if (theme === 'desierto') {
     if (k < 2) { // cactus

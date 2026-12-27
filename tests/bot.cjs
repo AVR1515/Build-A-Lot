@@ -76,6 +76,7 @@ function runBot([id, period]) {
     }
     // 5) relleno general: la mejor casa asequible en cada solar propio / compra de solares
     const ownedH = g.blueprints.filter(isH).sort((a, b) => B[b].mat - B[a].mat);
+    for (const l of g.lots) if (l.forest && l.state === 'propio') A.act.harvest(l);
     const noEmpty = lv.goals.some(x => x.t === 'noEmpty');
     for (const l of g.lots) {
       if (l.fsale || l.premier && !g.lots.every(o => !o.premier || o.state !== 'venta') && false) continue;

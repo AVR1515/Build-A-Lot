@@ -2,7 +2,7 @@
 // - Archivos con hash (/assets/): caché primero (son inmutables).
 // - Página principal: red primero (para recibir actualizaciones) y caché como respaldo.
 // - Resto (iconos, manifiesto): devuelve la caché y se refresca en segundo plano.
-const CACHE = 'pueblo-v11';
+const CACHE = 'pueblo-v13';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

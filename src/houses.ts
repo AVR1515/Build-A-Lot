@@ -11,7 +11,8 @@ interface Spec {
   door: number; // posición de la puerta como fracción del ancho (-0.5..0.5)
   pal: string[][]; // [pared, tejado, moldura, acento]
 }
-const CIVIC = new Set(['banco', 'biblioteca', 'museo']);
+const CIVIC = new Set(['banco', 'biblioteca', 'museo', 'hospital', 'negocios']);
+const NEWK = new Set(['policia', 'hospital', 'tienda', 'inmobiliaria', 'negocios']);
 export const SPECS: Record<string, Spec> = {
   correos: { w: 118, floors: 1, fh: 40, tex: 'brick', roof: 'hip', rh: 22, bays: 4, door: 0,
     pal: [['#a8483a', '#2f4f7a', '#f6efe0', '#2f5fa8'], ['#c9a478', '#6a3030', '#fff6e4', '#2f5a3f'], ['#8f5a4a', '#3a4a5a', '#f2e8d4', '#a82f2f'], ['#c8b8a0', '#4a3a5a', '#ffffff', '#2f5fa8']] },
@@ -23,6 +24,16 @@ export const SPECS: Record<string, Spec> = {
     pal: [['#58c4c8', '#e8745a', '#fff6dc', '#2a5a7a'], ['#f2c85a', '#3a8aa8', '#fff6dc', '#c0392b'], ['#e8745a', '#2f6a7a', '#fff6dc', '#f2c230'], ['#8ad0a8', '#7a4a8a', '#fff6dc', '#2a5a7a']] },
   costmart: { w: 168, floors: 1, fh: 46, tex: 'metal', roof: 'flat', rh: 6, bays: 6, door: 0,
     pal: [['#e6e2d6', '#c0392b', '#ffffff', '#2f5fa8'], ['#dfe6ea', '#2f6fb5', '#ffffff', '#c0392b'], ['#efe6c8', '#3a7a3f', '#ffffff', '#7a2f2f'], ['#e2d8e8', '#7a4a8a', '#ffffff', '#f2c230']] },
+  policia: { w: 124, floors: 1, fh: 42, tex: 'brick', roof: 'hip', rh: 20, bays: 4, door: 0,
+    pal: [['#6f86a8', '#2a3550', '#f2efe6', '#2f5fa8'], ['#7a8aa0', '#33384a', '#ffffff', '#c8302a'], ['#8a96b0', '#2a3a5a', '#f6f2e6', '#2f5fa8'], ['#6a7a98', '#3a3a50', '#ffffff', '#3a6ac8']] },
+  hospital: { w: 146, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 10, bays: 6, door: 0,
+    pal: [['#f2f4f6', '#8fa4b8', '#ffffff', '#c8302a'], ['#eef2f0', '#7a9a8a', '#ffffff', '#2f7a5a'], ['#f4f0ec', '#9a8a8a', '#ffffff', '#c8302a'], ['#eaf0f6', '#6a86a8', '#ffffff', '#2f5fa8']] },
+  tienda: { w: 112, floors: 1, fh: 38, tex: 'siding', roof: 'gable', rh: 18, bays: 3, door: 0.1,
+    pal: [['#f0e2b0', '#b8452e', '#ffffff', '#3a7a3f'], ['#e8d0d8', '#3a6a8a', '#ffffff', '#c8302a'], ['#d8e8d0', '#8a5a2a', '#ffffff', '#2f5fa8'], ['#f4e8c8', '#6a3a7a', '#ffffff', '#e8a313']] },
+  inmobiliaria: { w: 110, floors: 1, fh: 40, tex: 'stucco', roof: 'hip', rh: 18, bays: 3, door: 0,
+    pal: [['#e8dcc0', '#2f6a5a', '#ffffff', '#2f6a5a'], ['#dcd4e8', '#4a3a6a', '#ffffff', '#c8a02a'], ['#e0e8dc', '#3a5a3a', '#ffffff', '#2f5fa8'], ['#f0dcd0', '#7a3a2a', '#ffffff', '#2f6a5a']] },
+  negocios: { w: 128, floors: 2, fh: 36, tex: 'metal', roof: 'flat', rh: 8, bays: 5, door: 0,
+    pal: [['#cfd8e0', '#4a5a6a', '#ffffff', '#2f5fa8'], ['#d6d2c6', '#5a5a5a', '#ffffff', '#2f7a5a'], ['#c8d4de', '#3a4a5a', '#ffffff', '#c8a02a'], ['#d8d0e0', '#5a4a6a', '#ffffff', '#2f5fa8']] },
   cine: { w: 128, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 8, bays: 3, door: 0,
     pal: [['#c8423a', '#2a2a36', '#f6e8c8', '#2a2a36'], ['#3a5a9a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#7a3a8a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#2f7a6a', '#2a2a36', '#f6e8c8', '#e8c04a']] },
   finca: { w: 152, floors: 2, fh: 40, tex: 'siding', roof: 'hip', rh: 22, bays: 7, door: 0,
@@ -334,6 +345,14 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   // letreros
   if (kind === 'banco') { poly(c, [[-w / 2 + 16, yT - 12], [w / 2 - 16, yT - 12], [w / 2 - 16, yT - 36], [-w / 2 + 16, yT - 36]], '#244a2a', '#e8c04a', 2); c.font = 'bold 19px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#06200a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 17); c.fillText('$$$', 0, yT - 17); c.beginPath(); c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.arc(0, yT + 22, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 22); c.lineTo(0, yT + 17); c.moveTo(0, yT + 22); c.lineTo(4, yT + 24); c.stroke(); }
   if (kind === 'biblioteca' || kind === 'museo') { const txt = kind === 'biblioteca' ? 'BIBLIOTECA' : 'MUSEO'; poly(c, [[-w / 2 + 14, yT - 30], [w / 2 - 14, yT - 30], [w / 2 - 14, yT - 48], [-w / 2 + 14, yT - 48]], kind === 'museo' ? '#3a2a1a' : '#2a3f2a', '#e8c04a', 1.6); c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillStyle = '#f6e8b0'; c.fillText(txt, 0, yT - 35); }
+  if (NEWK.has(kind)) { // letrero propio de cada edificio de servicio
+    const T: Record<string, [string, string, number]> = { policia: ['POLICÍA', '#1f3f7a', 44], hospital: ['HOSPITAL', '#c8302a', 52], tienda: ['TIENDA', '#3a7a3f', 36], inmobiliaria: ['INMOBILIARIA', '#2f6a5a', 56], negocios: ['NEGOCIOS', '#2f5fa8', 50] };
+    const [txt, col, hw] = T[kind], sy = kind === 'hospital' || kind === 'negocios' ? yT - 34 : yT - 4;
+    poly(c, [[-hw, sy], [hw, sy], [hw, sy - 15], [-hw, sy - 15]], col, '#fff', 1.4); c.font = 'bold 9.5px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(txt, 0, sy - 4.5);
+    if (kind === 'hospital') { c.fillStyle = '#c8302a'; c.fillRect(w / 2 - 22, yT - 74, 10, 28); c.fillRect(w / 2 - 31, yT - 65, 28, 10); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(w / 2 - 22, yT - 74, 10, 28); }
+    if (kind === 'policia') { c.fillStyle = '#e8c04a'; c.beginPath(); c.moveTo(w / 2 - 20, yT - 52); c.lineTo(w / 2 - 12, yT - 49); c.lineTo(w / 2 - 12, yT - 40); c.lineTo(w / 2 - 20, yT - 35); c.lineTo(w / 2 - 28, yT - 40); c.lineTo(w / 2 - 28, yT - 49); c.closePath(); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 1.2; c.stroke(); }
+    if (kind === 'tienda') { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#c8302a'; c.fillRect(-w / 2 + 6 + i * ((w - 12) / 6), yT + 6, (w - 12) / 6, 9); } }
+  }
   if (kind === 'correos') { // toldo, buzón y letrero
     const ty = -fh * 0.98; poly(c, [[-w / 2 + 6, ty], [w / 2 - 6, ty], [w / 2 - 1, ty + 10], [-w / 2 + 1, ty + 10]], '#2f5fa8', 'rgba(0,0,0,.4)'); c.fillStyle = '#f6efe0'; for (let x = -w / 2 + 6; x < w / 2 - 8; x += 14) c.fillRect(x, ty, 7, 9);
     poly(c, [[-26, yT - 6], [26, yT - 6], [26, yT - 22], [-26, yT - 22]], '#1f3f7a', '#f6efe0', 1.4); c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('CORREOS', 0, yT - 11);

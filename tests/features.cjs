@@ -72,6 +72,22 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
     return o;
   });
   ok(N.ofertaOk, 'oferta aceptada cuesta −20 %'); ok(N.ofertaFalla, 'oferta rechazada bloquea 25 s'); ok(N.hayRuina, 'hay casa en ruinas en el nivel 9'); ok(N.ruinaMitad, 'ruina cuesta 50 % del valor'); ok(N.ruinaIssue, 'ruina comprada no da renta hasta repararla'); ok(N.carta, 'el correo manda cartas con dinero');
+  const X = await p.evaluate(() => {
+    const G = window.__game, A = G.api, o = {};
+    G.start(14, false); let g = A.g(); g.money = 9e6; g.materials = 9999; g.workers = 6;
+    const set = (i, kind, st = 0) => Object.assign(g.lots[i], { state: 'edif', kind, stars: st, job: null, invested: 0, issue: null });
+    set(0, 'tienda'); set(1, 'rancho'); set(2, 'rancho'); set(3, 'inmobiliaria');
+    const m0 = g.money; g.helpT = 1e9; G.sim(16); o.tienda = g.money - m0 >= 800 * 1; // 400 por casa (2 casas) en un ciclo
+    g.lots[0].help = true; const w0 = g.workers; A.act.helper(g.lots[0]); o.ayuda = g.workers === w0 - 1 && !g.lots[0].help;
+    const v0 = A.valueOf(g.lots[1]); A.act.appraise(g.lots[1]); o.tasar = A.valueOf(g.lots[1]) > v0;
+    const s0 = A.sellPrice(g.lots[2]); A.act.stage(g.lots[2]); o.presentar = A.sellPrice(g.lots[2]) > s0;
+    set(4, 'negocios'); g.lots[0].help = false; g.helpT = 0.01; G.sim(1); o.negocios = !g.lots[0].help;
+    G.start(14, false); g = A.g(); const f = g.lots.find(l => l.forest); o.hayBosque = !!f;
+    if (f) { g.money = 1e6; g.materials = 0; A.act.buy(f); const mm = g.materials; A.act.build(f, 'rancho'); o.bloqueaBosque = f.state === 'propio'; A.act.harvest(f); o.talar = !f.forest && g.materials === mm + 40; }
+    G.start(14, false); g = A.g(); g.sickUntil = g.elapsed + 50; o.enfermo = A.free() === g.workers - 1;
+    return o;
+  });
+  for (const [k, msg] of [['tienda', 'la tienda reparte ganancias'], ['ayuda', 'cubrir el puesto cuesta 1 trabajador'], ['tasar', 'tasar sube el valor'], ['presentar', 'presentar sube el precio de venta'], ['negocios', 'el centro de negocios evita pedir empleados'], ['hayBosque', 'hay bosques en el nivel 15'], ['bloqueaBosque', 'no se construye sobre un bosque'], ['talar', 'talar da materiales'], ['enfermo', 'un trabajador enfermo no está libre']]) ok(X[k], msg);
   ok(errs.length === 0, 'sin errores de JS ' + errs.join('|'));
   await b.close();
 })();
