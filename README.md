@@ -41,4 +41,4 @@ El proyecto usa rutas relativas (`base: './'`), así que funciona en `https://us
 
 ## Novedades inspiradas en la serie Build-a-lot
 - Ofertas de compra −20 % (probabilidad según el mercado), casas en ruinas a mitad de precio, cartas del correo con cheques, récords por nivel, cinta dorada por terminar rápido, colección de regalos de los alcaldes y coches en las calles.
-- Nuevos edificios: Tienda (ganancias compartidas, pide empleados), Inmobiliaria (tasar y presentar casas), Policía, Hospital y Centro de negocios; emergencias (incendios, ruidos, urgencias), trabajadores enfermos, lluvia y nieve, lotes de bosque (talar/reforestar), atractivo del barrio desde el nivel 7 y Campaña Experta.
+- Nuevos edificios: Tienda (ganancias compartidas, pide empleados), Inmobiliaria (tasar y presentar casas), Policía, Hospital y Centro de negocios; emergencias (incendios, ruidos, urgencias), trabajadores enfermos, lluvia y nieve, lotes de bosque (talar/reforestar), atractivo del barrio desde el nivel 7 y Campaña Experta, oferta doble (Inmobiliaria) y eventos de hambruna y sequía.

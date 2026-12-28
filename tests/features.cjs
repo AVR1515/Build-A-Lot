@@ -87,6 +87,16 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
     G.start(14, false); g = A.g(); g.sickUntil = g.elapsed + 50; o.enfermo = A.free() === g.workers - 1;
     return o;
   });
+  const Y = await p.evaluate(() => {
+    const G = window.__game, A = G.api, o = {};
+    G.start(14, false); let g = A.g(); g.money = 9e6; g.materials = 9999; g.workers = 6;
+    const v = g.lots.find(l => l.state === 'venta' && !l.fsale && !l.forest); A.act.doubleOffer(v); o.sinInmo = v.state === 'venta';
+    Object.assign(g.lots[0], { state: 'edif', kind: 'inmobiliaria', stars: 0, job: null }); const m0 = g.money; A.act.doubleOffer(v); o.doble = v.state === 'edif' && v.kind === 'rancho' && m0 - g.money > 35000;
+    const h0 = A.hireCost(1), r0 = v.stars; g.famineUntil = g.elapsed + 50; o.hambre = A.famine() && A.hireCost(1) === h0 * 2; g.famineUntil = 0;
+    Object.assign(g.lots[1], { state: 'edif', kind: 'rancho', stars: 0, garden: true, job: null }); const a0 = A.appealOf(g.lots[1]); g.droughtUntil = g.elapsed + 60; o.sequia = A.drought() && A.appealOf(g.lots[1]) < a0;
+    return o;
+  });
+  for (const [k, msg] of [['sinInmo', 'sin inmobiliaria no hay oferta doble'], ['doble', 'oferta doble compra solar con rancho'], ['hambre', 'hambruna duplica contratar'], ['sequia', 'sequía quita atractivo']]) ok(Y[k], msg);
   for (const [k, msg] of [['tienda', 'la tienda reparte ganancias'], ['ayuda', 'cubrir el puesto cuesta 1 trabajador'], ['tasar', 'tasar sube el valor'], ['presentar', 'presentar sube el precio de venta'], ['negocios', 'el centro de negocios evita pedir empleados'], ['hayBosque', 'hay bosques en el nivel 15'], ['bloqueaBosque', 'no se construye sobre un bosque'], ['talar', 'talar da materiales'], ['enfermo', 'un trabajador enfermo no está libre']]) ok(X[k], msg);
   ok(errs.length === 0, 'sin errores de JS ' + errs.join('|'));
   await b.close();
