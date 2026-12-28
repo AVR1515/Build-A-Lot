@@ -1,4 +1,6 @@
-# ROADMAP — "Plotwise" (título de trabajo)
+# ROADMAP — Build a Town
+
+> **Estado: v1.0 cerrada.** Resumen actual en [README.md](README.md) y [docs/](docs/). Este archivo es el historial de decisiones; el nombre «Plotwise» era un título de trabajo.
 
 Juego web de estrategia/gestión de bienes raíces en tiempo real, inspirado en las **mecánicas** del género popularizado por Build-a-lot. Es un juego **original**: nombre, arte, personajes, niveles, textos y música propios. Las mecánicas (comprar solares, construir, mejorar, vender/alquilar, gestionar recursos y metas por nivel) no están protegidas; el arte, nombres y audio sí, por eso se crean desde cero.
 
@@ -23,7 +25,7 @@ Stack propuesto: HTML5 Canvas (o PixiJS) + JavaScript/TypeScript + Vite. Sin bac
 | 11 Audio | 🟡 | Música y efectos sintetizados; análisis automático (sin silencios ni saturación); **falta escucharlos** |
 | 12 Guardado | ✅ | Autoguardado, progreso, exportar/importar |
 | 13 Calidad y balance | 🟡 | Humo en 4 formatos, audio, rendimiento (~59 fps peor caso), bot rápido y bot "humano" ganan 35/35; falta playtest humano e iPad real |
-| 14 Lanzamiento v1.0 | ⬜ | Fusionar a `main` y activar Pages |
+| 14 Lanzamiento v1.0 | ✅ | Publicado en `main` con GitHub Pages (Actions) |
 | 15 Expansión | ✅ | Desafío infinito, Modo Creativo, editor de niveles con códigos, parque y fuente (más barrios: futuro) |
 
 > **Nota:** las listas con casillas de las Fases 1–15 más abajo son el plan *original* y no se actualizaron una a una; el estado real está en la tabla de arriba y en las secciones de hallazgos y auditoría del final.

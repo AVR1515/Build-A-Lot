@@ -1,45 +1,44 @@
 # Build a Town
 
-Juego web de estrategia y gestión inmobiliaria en tiempo real. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj. Todo el arte, el sonido y los niveles son **originales** (dibujados y sintetizados por código); el juego toma como base las mecánicas del género de gestión/construcción.
+Juego web de estrategia y gestión inmobiliaria en tiempo real, **en español**, sin modo online. Compra solares, construye y mejora casas, cobra rentas, repara problemas y cumple las metas de cada nivel antes de que acabe el reloj.
 
-- 35 niveles en 7 barrios (campaña), Modo Casual, Desafío infinito, Modo Creativo y editor de niveles
-- 11 tipos de construcción: cabaña, rancho, colonial, tudor, mansión, castillo, taller, aserradero, banco, parque y fuente
-- Reparaciones, inspecciones, auge inmobiliario, logros y guardado automático
-- Solo en español, sin modo online; funciona en escritorio, móvil y tablet (táctil)
-- Instalable como app y jugable sin conexión (PWA)
+Está inspirado en las **mecánicas** de la saga *Build-a-lot*. Todo el arte, la música, los efectos, los nombres y los niveles son **originales** (dibujados y sintetizados por código). No usa recursos del juego de Hipsoft.
+
+**Jugar:** https://avr1515.github.io/Build-A-Lot/ (funciona en escritorio, móvil y tablet; instalable como app y sin conexión).
+
+## Contenido
+- **Campaña:** 35 niveles en 8 barrios. **Campaña Experta:** los mismos niveles con más metas y menos tiempo.
+- **Modos:** Casual (sin tiempo), Desafío infinito, Creativo y editor de niveles con códigos para compartir. Logros, récords por nivel y cintas doradas.
+- **Edificios:** 6 clases de casa (Rancho → Castillo, hasta 4★ con permiso), Taller, Aserradero, Banco, Correos, Biblioteca, Museo, Pista de hielo, Tienda de surf, Cine, Puerto, Parque, Fuente, Tienda, Inmobiliaria, Policía, Hospital, Bomberos, Centro de negocios, Centro de jardinería, Taller de reciclaje, Fábrica, Monumento, Central solar y Megatienda.
+- Detalles completos en [docs/FUNCIONES.md](docs/FUNCIONES.md).
+
+## Documentación
+| Archivo | Qué contiene |
+|---|---|
+| [docs/FUNCIONES.md](docs/FUNCIONES.md) | Todas las mecánicas implementadas, nivel por nivel de desbloqueo |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Código, archivos, guardado, PWA y pruebas |
+| [docs/REVISION.md](docs/REVISION.md) | Lista de cosas que probar a mano antes de anunciar el juego |
+| [docs/FUTURO.md](docs/FUTURO.md) | Ideas y mejoras posibles |
+| [ROADMAP.md](ROADMAP.md) | Historial de investigación y decisiones del proyecto |
 
 ## Desarrollo
-
 ```bash
 npm install
 npm run dev        # servidor local
-npm run build      # compila a dist/
+npm run build      # comprueba tipos y compila a dist/
 npm run preview    # sirve dist/ en localhost:4173
 ```
 
 ### Pruebas
-Requieren Playwright con Chromium instalado y el juego servido con `npm run preview`.
+Requieren Playwright con Chromium y el juego servido con `npm run preview`.
 ```bash
-npm run test:smoke   # recorre menús y niveles en iPad / móvil / escritorio
-npm run test:bot     # un bot juega los 35 niveles para comprobar que son ganables (PERIODO=6 simula a una persona lenta)
-NODE_PATH=$(npm root -g) node tests/audio.cjs   # analiza música y efectos sin altavoces
+npm run test:smoke     # menús y niveles en iPad, móvil, iPad vertical y escritorio
+npm run test:audit     # auditoría de pantallas y reglas
+npm run test:features  # pruebas de cada mecánica
+npm run test:bot       # un bot juega los 35 niveles (PERIODO=6 simula a una persona lenta)
+npm run test:audio     # analiza música y efectos sin altavoces
 ```
 
-## Publicar en GitHub Pages
-1. Sube el repositorio a GitHub con el código en la rama `main`.
-2. En **Settings → Pages**, elige **Source: GitHub Actions**.
-3. Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila y publica `dist/`.
-
-El proyecto usa rutas relativas (`base: './'`), así que funciona en `https://usuario.github.io/repositorio/`.
-
-## Estructura
-- `src/art.ts` — arte procedural: casas, edificios, terreno, personajes
-- `src/levels.ts` — barrios y generación de los 35 niveles
-- `src/audio.ts` — efectos y música sintetizados con Web Audio
-- `src/main.ts` — reglas, interfaz, menús, progreso y logros
-- `public/` — manifest, icono y service worker
-
-## Novedades inspiradas en la serie Build-a-lot
-- Ofertas de compra −20 % (probabilidad según el mercado), casas en ruinas a mitad de precio, cartas del correo con cheques, récords por nivel, cinta dorada por terminar rápido, colección de regalos de los alcaldes y coches en las calles.
-- Nuevos edificios: Tienda (ganancias compartidas, pide empleados), Inmobiliaria (tasar y presentar casas), Policía, Hospital y Centro de negocios; emergencias (incendios, ruidos, urgencias), trabajadores enfermos, lluvia y nieve, lotes de bosque (talar/reforestar), atractivo del barrio desde el nivel 7 y Campaña Experta, oferta doble (Inmobiliaria) y eventos de hambruna y sequía.
-- Mantenimiento de parques (Centro de jardinería), Taller de reciclaje, Fábrica con zonas industriales, Monumento y Central solar con energía (desde el nivel 27).
+## Publicar (GitHub Pages)
+En **Settings → Pages**, *Source: GitHub Actions*. Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila y publica `dist/`. Usa rutas relativas (`base: './'`).
+Al cambiar el juego, sube la versión de caché en `public/sw.js` (`pueblo-vNN`) para que los dispositivos descarguen lo nuevo.

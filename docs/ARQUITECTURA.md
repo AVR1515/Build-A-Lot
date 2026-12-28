@@ -1,0 +1,11 @@
+# Arquitectura
+- **Stack:** Vite 6 + TypeScript 5 + Canvas 2D. Sitio estático, sin backend.
+- `src/main.ts`: estado del juego (`Game`, `Lot`), reglas (`BASE`, `act.*`, `tick`), interfaz HTML, menús, progreso y logros.
+- `src/art.ts` y `src/houses.ts`: dibujo procedural de terreno, casas y edificios (`STYLE`, `SPECS`, `renderBuilding`).
+- `src/levels.ts`: barrios, definición de los 35 niveles (`DEFS`), planos por nivel (`BP_FROM`), Desafío, Experto, Creativo y editor.
+- `src/icons.ts`: iconos SVG que sustituyen a los emoji.
+- `src/audio.ts`: música y efectos con Web Audio.
+- `index.html`: estilos (varias capas «skin»). `public/`: manifest, iconos y `sw.js` (service worker, caché `pueblo-vNN`).
+- **Guardado:** `localStorage` — partida `construye-tu-pueblo-game-v5`, progreso `construye-tu-pueblo-progress-v2`; exportar/importar por código. Los campos nuevos se completan solos al cargar saves viejos.
+- **Pantalla completa en iPad:** `viewport-fit=cover`, alturas con `lvh`, variable `--gap` medida en runtime, color del tema tomado del mapa. `?debug=1` muestra diagnóstico.
+- **Pruebas** (`tests/`): humo, auditoría, funciones, bot (35 niveles) y audio. El gancho `window.__game` expone el estado para las pruebas.
