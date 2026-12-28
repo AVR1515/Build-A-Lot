@@ -37,6 +37,7 @@ function runBot([id, period]) {
     // 1) sub-meta: aserradero cuando se piden 4 estrellas o permisos
     const needSaw = lv.goals.some(x => (x.t === 'stars' && x.stars >= 4) || x.t === 'permits');
     if (needSaw && !g.lots.some(l => l.kind === 'aserradero')) { const l = pickLot(false); if (l) buildOn(l, 'aserradero'); }
+    if (A.blackout() && g.blueprints.includes('energia') && !g.lots.some(l => l.job && l.kind === 'energia')) { const l = g.lots.find(l => !l.premier && !l.fsale && (l.state === 'propio' || l.state === 'venta')); if (l && g.lots.filter(x => !x.premier && x.state !== 'edif').length > 1) buildOn(l, 'energia'); }
     // 2) metas de edificios
     const needTaller = lv.goals.some(x => x.t === 'inspect') && !g.lots.some(l => l.kind === 'taller');
     const cg = unmet.filter(x => x.t === 'count' || (x.t === 'stars' && x.kind)).map(x => (x.t === 'count' ? x : { t: 'count', kind: x.kind, n: x.n }));

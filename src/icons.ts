@@ -72,7 +72,7 @@ const MAP: Record<string, string> = {
   '🔒': 'lock', '🎁': 'gift', '🏷': 'tag', '🔨': 'hammer', '🪙': 'coin', '🔧': 'wrench', '🏭': 'factory', '🎯': 'target', '🖐': 'hand', '🔥': 'flame', '🕵': 'magnifier', '🔍': 'magnifier', '💥': 'burst',
   '💰': 'moneybag', '👷': 'worker', '🪵': 'log', '📜': 'scroll', '⏸': 'pause', '▶': 'play', '⏩': 'fast', '⏱': 'stopwatch', '✅': 'check', '✔': 'check', '☑': 'boxc', '☐': 'box', '⬜': 'box',
   '🚚': 'truck', '🛁': 'bath', '🪟': 'window', '⚠': 'warn', '🙂': 'smile', '🙁': 'sad', '🌳': 'tree', '🌷': 'tulip', '🏞': 'landscape', '🍂': 'leaf', '❄': 'snow', '🌵': 'cactus', '🌴': 'palm',
-  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '✉': 'mail', '🎀': 'ribbon', '🏚': 'ruin', '🪓': 'hammer', '📢': 'bolt', '📈': 'bill', '🚑': 'warn', '🚓': 'warn', '🌧': 'cloud', '⬆': 'inbox', '⬇': 'inbox',
+  '🏋': 'weights', '🧨': 'dynamite', '💵': 'bill', '⚡': 'bolt', '🚿': 'shower', '💡': 'bulb', '📋': 'clip', '📥': 'inbox', '✉': 'mail', '🎀': 'ribbon', '🏚': 'ruin', '🪓': 'hammer', '🧹': 'hammer', '📢': 'bolt', '📈': 'bill', '🚑': 'warn', '🚓': 'warn', '🌧': 'cloud', '⬆': 'inbox', '⬇': 'inbox',
 };
 export const iconSvg = (name: string, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ''}</svg>`;
 const strip = (s: string) => s.replace(/\uFE0F/g, '');

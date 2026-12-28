@@ -11,7 +11,7 @@ interface Lot {
   id: number; cx: number; by: number; v: number; state: LotState; kind: Kind | null; stars: number; invested: number;
   job: null | { type: 'build' | 'upgrade' | 'repair'; t: number; total: number; age?: number; w?: number }; coin: number;
   issue: null | { kind: IssueKind; cost: number }; donate?: boolean; insp?: boolean; paint?: boolean; garden?: boolean; selling?: { t: number; total: number };
-  premier?: boolean; fsale?: { kind: Kind; stars: number; issue?: boolean }; offerT?: number; forest?: boolean; help?: boolean; helpT?: number; appr?: boolean; staged?: boolean;
+  premier?: boolean; fsale?: { kind: Kind; stars: number; issue?: boolean }; offerT?: number; forest?: boolean; zone?: boolean; dirty?: boolean; help?: boolean; helpT?: number; appr?: boolean; staged?: boolean;
 }
 interface Game {
   trained?: boolean;
@@ -20,7 +20,7 @@ interface Game {
   mode?: 'challenge' | 'creative' | 'custom' | 'editor'; round?: number; theme?: Theme;
   levelId: number; casual: boolean; money: number; earned: number; materials: number; workers: number; blueprints: Kind[];
   elapsed: number; status: 'play' | 'won' | 'lost'; lots: Lot[]; issueT: number; eventT: number; boostUntil: number;
-  expert?: boolean; famineUntil?: number; droughtUntil?: number; mailT?: number; helpT?: number; wxT?: number; weather?: { k: 'rain' | 'snow'; until: number }; sickUntil?: number; sick?: boolean;
+  expert?: boolean; dirtT?: number; pwr?: boolean; famineUntil?: number; droughtUntil?: number; mailT?: number; helpT?: number; wxT?: number; weather?: { k: 'rain' | 'snow'; until: number }; sickUntil?: number; sick?: boolean;
   tut: { buy: number; build: number; coin: number; upgrade: number; done: boolean; tabM?: number; tabW?: number; tabP?: number; mats?: number; sold?: number };
   sold?: number; nBuy?: number; nBuilt?: number; nRepair?: number; nDemo?: number; nInsp?: number; permits?: number;
 }
@@ -55,6 +55,11 @@ const BASE: Record<Kind, { name: string; mat: number; time: number; bp: number; 
   tienda:     { name: 'Tienda',      mat: 500,  time: 14, bp: 60000,  crew: 3, value: 90000,   rent: 0 },
   inmobiliaria: { name: 'Inmobiliaria', mat: 700, time: 16, bp: 80000, crew: 3, value: 100000, rent: 0 },
   negocios:   { name: 'Centro de negocios', mat: 1500, time: 22, bp: 110000, crew: 5, value: 160000, rent: 0 },
+  jardineria: { name: 'Centro de jardinería', mat: 800, time: 16, bp: 70000, crew: 3, value: 90000, rent: 0 },
+  reciclaje:  { name: 'Taller de reciclaje', mat: 1000, time: 18, bp: 90000, crew: 4, value: 110000, rent: 0 },
+  fabrica:    { name: 'Fábrica',     mat: 1400, time: 22, bp: 100000, crew: 5, value: 150000, rent: 0 },
+  monumento:  { name: 'Monumento',   mat: 3000, time: 30, bp: 200000, crew: 7, value: 400000, rent: 0 },
+  energia:    { name: 'Central solar', mat: 1300, time: 20, bp: 120000, crew: 4, value: 160000, rent: 0 },
   costmart:   { name: 'Megatienda', mat: 1500, time: 24, bp: 250000, crew: 5, value: 300000,  rent: 0 },
 };
 /** Sólo pueden levantarse en solares «premier» (si el nivel los tiene). */
@@ -91,6 +96,7 @@ function newGame(levelId: number, casual: boolean, level?: Level, extra: Partial
     const cand = lots.filter(l => l.state === 'venta' && !l.fsale && !l.premier);
     if (cand.length > 2) { const l = cand[(levelId * 7) % cand.length]; l.fsale = { kind: levelId < 16 ? 'colonial' : levelId < 24 ? 'tudor' : 'finca', stars: 0, issue: true }; }
   }
+  if (levelId >= 18 && !extra?.mode) { const cz = lots.filter(l => l.state === 'venta' && !l.fsale && !l.premier); for (let i = 0; i < Math.min(2, cz.length - 3); i++) cz[(levelId * 3 + i * 4 + 1) % cz.length].zone = true; }
   if (levelId >= 12 && !extra?.mode) { const cf = lots.filter(l => l.state === 'venta' && !l.fsale && !l.premier); for (let i = 0; i < Math.min(2, cf.length - 2); i++) cf[(levelId * 5 + i * 3) % cf.length].forest = true; }
   return { levelId, casual, money: lv.money, earned: 0, materials: lv.materials, workers: lv.workers, blueprints: [...lv.blueprints], elapsed: 0, status: 'play', lots, issueT: 50, eventT: 100, boostUntil: 0, tut: { buy: 0, build: 0, coin: 0, upgrade: 0, done: false }, ...extra };
 }
@@ -118,6 +124,10 @@ const MAX_WORKERS = 40;
 const costOk = () => !g.casual && !g.mode && g.levelId >= 0 && Array.from({ length: TOTAL_LEVELS }, (_, i) => progress.stars[i] ?? 0).every(s => s >= 3);
 const kindsAvail = (): Kind[] => (costOk() ? [...ALL_KINDS, 'costmart'] : ALL_KINDS);
 const HIRE: Record<number, number> = { 1: 50000, 2: 90000, 3: 120000 };
+const ENERGY_ON = () => !g.mode && g.levelId >= 26 || !!g.expert && g.levelId >= 26;
+const powerDemand = () => g.lots.filter(o => o.state === 'edif' && o.kind && isHouse(o.kind)).length;
+const powerSupply = () => 10 + 8 * g.lots.filter(o => o.state === 'edif' && o.kind === 'energia').length;
+const blackout = () => ENERGY_ON() && powerDemand() > powerSupply();
 const famine = () => (g.famineUntil ?? 0) > g.elapsed, drought = () => (g.droughtUntil ?? 0) > g.elapsed;
 const hireCost = (n: number) => Math.round(HIRE[n] * (has('taller') ? 0.5 : 1) * (famine() ? 2 : 1));
 const buildTime = (t: number) => t * (has('taller') ? 0.6 : 1) * (g.trained ? 0.8 : 1) * ((g.weather?.until ?? 0) > g.elapsed ? 1.25 : 1);
@@ -132,19 +142,19 @@ const upCost = (l: Lot) => {
 const boosted = () => g.elapsed < (g.boostUntil ?? 0);
 const APPEAL_ON = () => g.mode === 'creative' || (!g.mode && g.levelId >= 6);
 /** Atractivo (sólo Modo Creativo): pintar/ajardinar y vecinos recreativos. */
-const AP_SRC: Record<string, number> = { parque: 10, fuente: 10, pista: 10, puerto: 10, surf: 5, correos: 5, biblioteca: 5, museo: 5, cine: 5, taller: -5, costmart: -5 };
+const AP_SRC: Record<string, number> = { parque: 10, fuente: 10, monumento: 15, jardineria: 5, reciclaje: 2, fabrica: -8, energia: -2, pista: 10, puerto: 10, surf: 5, correos: 5, biblioteca: 5, museo: 5, cine: 5, taller: -5, costmart: -5 };
 const neighbors = (l: Lot) => g.lots.filter(o => o !== l && Math.abs(o.by - l.by) < 90 && Math.abs(o.cx - l.cx) < 270);
 const appealOf = (l: Lot): number => {
   if (!APPEAL_ON() || l.state === 'venta' || l.state === 'propio' || !l.kind || !isHouse(l.kind)) return 0;
   const dr = drought();
   let a = (l.paint ? 5 : 0) + (l.garden && !dr ? 5 : 0);
-  for (const o of neighbors(l)) { if (o.state === 'edif' && o.kind) a += dr && (o.kind === 'parque' || o.kind === 'fuente') ? 0 : AP_SRC[o.kind] ?? 0; if (o.forest && o.state === 'propio' && !dr) a += 3; if (o.issue && o.state === 'edif') a -= 3; }
+  for (const o of neighbors(l)) { if (o.state === 'edif' && o.kind) a += (dr || o.dirty) && (o.kind === 'parque' || o.kind === 'fuente') ? 0 : o.kind === 'fabrica' && o.zone ? -2 : AP_SRC[o.kind] ?? 0; if (o.forest && o.state === 'propio' && !dr) a += 3; if (o.issue && o.state === 'edif') a -= 3; }
   return Math.max(-10, Math.min(30, a));
 };
 const totalAppeal = () => g.lots.reduce((a, l) => a + appealOf(l), 0);
 /** Renta: 750 → +20 %, +40 %, +60 %, +80 % de la base con cada estrella (rambler: 900, 1200, 1650, 2250). */
 const rentBase = (l: Lot) => BASE[l.kind!].rent * (1 + 0.1 * l.stars * (l.stars + 1)) * valueMult(l);
-const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && !l.selling && l.kind && isHouse(l.kind) ? Math.round(rentBase(l) * (1 + 0.02 * appealOf(l)) * (boosted() ? 2 : 1) * (famine() ? 0.7 : 1) / 10) * 10 : 0);
+const rentOf = (l: Lot) => (l.state === 'edif' && !l.issue && !l.selling && l.kind && isHouse(l.kind) ? Math.round(rentBase(l) * (1 + 0.02 * appealOf(l)) * (boosted() ? 2 : 1) * (famine() ? 0.7 : 1) * (blackout() ? 0.9 : 1) / 10) * 10 : 0);
 const rentTotal = () => g.lots.reduce((a, l) => a + rentOf(l), 0);
 const valueOf = (l: Lot) => Math.round(BASE[l.kind!].value * (1 + 0.1 * l.stars) * valueMult(l) * (1 + 0.01 * appealOf(l)) * (l.appr ? 1.06 : 1) / 100) * 100;
 const sellPrice = (l: Lot) => Math.round(valueOf(l) * (l.staged ? 1.05 : 1) / 100) * 100;
@@ -487,13 +497,18 @@ function tick(dt: number) {
   for (const l of g.lots) if (l.selling) { l.selling.t -= dt; if (l.selling.t <= 0) act.finishSale(l); }
   if (g.delivery) { g.delivery.t -= dt; if (g.delivery.t <= 0) { g.materials += g.delivery.n; say(`Llegaron ${g.delivery.n} materiales`, false); g.delivery = undefined; sfx('done'); } }
   rentT += dt; taxT += dt; g.issueT -= dt; g.eventT = (g.eventT ?? 100) - dt;
-  if (rentT >= RENT_EVERY) { rentT = 0; { const hs = g.lots.filter(o => o.state === 'edif' && o.kind && isHouse(o.kind)).length; for (const o of g.lots) if (o.state === 'edif' && o.kind === 'tienda' && !o.help && !o.issue) { const p = 400 * hs; g.money += p; g.earned += p; } } const banks = g.lots.filter(l => l.state === 'edif' && l.kind === 'banco' && !l.donate).length; if (banks && g.money > 0) { let mu = 0; for (let b = 0; b < banks; b++) mu += Math.pow(0.6, b); const i = Math.min(g.money * 0.02, 25000) * mu; g.money += i; g.earned += i; } if (has('costmart')) { const cm = 25000; g.money += cm; g.earned += cm; g.materials += 100; } for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
+  if (rentT >= RENT_EVERY) { rentT = 0; { const hs = g.lots.filter(o => o.state === 'edif' && o.kind && isHouse(o.kind)).length; for (const o of g.lots) { if (o.state !== 'edif') continue; if (o.kind === 'reciclaje') { g.materials += 30; } else if (o.kind === 'fabrica') { g.money += 3000; g.earned += 3000; } }
+    if (blackout()) say('⚡ Apagón parcial: faltan centrales solares (rentas −10 %)', false);
+    for (const o of g.lots) if (o.state === 'edif' && o.kind === 'tienda' && !o.help && !o.issue) { const p = 400 * hs; g.money += p; g.earned += p; } } const banks = g.lots.filter(l => l.state === 'edif' && l.kind === 'banco' && !l.donate).length; if (banks && g.money > 0) { let mu = 0; for (let b = 0; b < banks; b++) mu += Math.pow(0.6, b); const i = Math.min(g.money * 0.02, 25000) * mu; g.money += i; g.earned += i; } if (has('costmart')) { const cm = 25000; g.money += cm; g.earned += cm; g.materials += 100; } for (const l of g.lots) { const r = rentOf(l); if (r && l.coin < r * 3) l.coin += r; } }
   if (taxT >= TAX_EVERY) { taxT = 0; if (!g.lots.some(l => l.state === 'edif' && l.kind === 'banco' && l.donate)) g.money -= Math.round(g.lots.reduce((a, l) => a + (l.state === 'edif' && l.kind ? BASE[l.kind].value * 0.004 : l.state === 'propio' ? 100 : 0), 0) / 100) * 100; }
   if (g.issueT <= 0) {
     g.issueT = 45 + Math.random() * 40;
     const c = g.lots.filter(l => l.state === 'edif' && l.kind && isHouse(l.kind) && !l.issue && !l.insp && !l.selling);
     if (c.length > 1) { const l = c[Math.floor(Math.random() * c.length)], k = (['electrico', 'tuberia', 'techo'] as IssueKind[])[Math.floor(Math.random() * 3)]; l.issue = { kind: k, cost: Math.round(BASE[l.kind!].value * ISSUES[k].base / 100) * 100 }; l.coin = 0; say(`¡${ISSUES[k].text} en una casa!`); }
   }
+  g.dirtT = (g.dirtT ?? 60) - dt;
+  if (g.dirtT <= 0) { g.dirtT = 50 + Math.random() * 40; const ps = g.lots.filter(o => o.state === 'edif' && o.kind === 'parque' && !o.dirty); if (ps.length) { if (has('jardineria')) { /* el centro lo mantiene */ } else { const o = ps[Math.floor(Math.random() * ps.length)]; o.dirty = true; say('🧹 Un parque está sucio: no da atractivo hasta limpiarlo. Un Centro de jardinería lo evitaría', false); } } }
+  if (has('jardineria')) for (const o of g.lots) o.dirty = false;
   g.helpT = (g.helpT ?? 80) - dt;
   if (g.helpT <= 0) { g.helpT = 90 + Math.random() * 60; if (!has('negocios')) { const sh = g.lots.filter(o => o.state === 'edif' && o.kind === 'tienda' && !o.help); if (sh.length) { const o = sh[Math.floor(Math.random() * sh.length)]; o.help = true; o.helpT = 90; say('🏷️ Una tienda busca empleado: sin ingresos hasta cubrir el puesto'); } } }
   for (const o of g.lots) if (o.help) { o.helpT = (o.helpT ?? 90) - dt; if (o.helpT <= 0) { o.help = false; say('La tienda contrató a alguien', false); } }
@@ -583,12 +598,13 @@ function render(now: number) {
     ctx.save(); ctx.translate(l.cx, l.by);
     if (l === selected) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.ellipse(0, -4, 84, 24, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     if (l.state === 'venta' && l.fsale) { drawBuilding(ctx, l.fsale.kind, l.fsale.stars, t, palOf(l.fsale.kind)); if (l.fsale.issue) { ctx.save(); ctx.fillStyle = '#6a5a4a55'; ctx.fillRect(-58, -84, 116, 90); ctx.strokeStyle = '#2a1708'; ctx.lineWidth = 7; ctx.lineCap = 'round'; for (const [x1, y1, x2, y2] of [[-46, -70, 40, -14], [46, -70, -40, -14], [-48, -38, 48, -50]]) { ctx.strokeStyle = '#2a1708'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = '#b0793c'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore(); } ctx.save(); ctx.translate(86, 16); ctx.scale(0.66, 0.66); drawForSale(ctx, fmt(fsalePrice(l) + landOf(l)), true, !!l.premier); ctx.restore(); }
-    else if (l.state === 'venta') { if (l.forest) { for (const [tx, ty, k] of [[-46, 4, 0], [40, 8, 1], [-14, -6, 2], [18, -2, 3]] as [number, number, number][]) tree(ctx, tx, ty, k, lv.theme); } drawForSale(ctx, fmt(landOf(l)), false, !!l.premier); }
+    else if (l.state === 'venta') { if (l.zone && !l.forest) { ctx.fillStyle = 'rgba(90,90,100,.45)'; ctx.fillRect(-70, -6, 140, 26); ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('ZONA INDUSTRIAL', 0, 11); } if (l.forest) { for (const [tx, ty, k] of [[-46, 4, 0], [40, 8, 1], [-14, -6, 2], [18, -2, 3]] as [number, number, number][]) tree(ctx, tx, ty, k, lv.theme); } drawForSale(ctx, fmt(landOf(l)), false, !!l.premier); }
     else if (l.state === 'propio' && l.forest) { for (const [tx, ty, k] of [[-40, 4, 0], [34, 6, 1], [-8, -8, 2], [10, 10, 3], [-22, 14, 1]] as [number, number, number][]) tree(ctx, tx, ty, k, lv.theme); }
     else if (l.state === 'propio') { drawEmptyLot(ctx); if (l.premier) { ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e8b81a'; ctx.strokeStyle = '#6a4a00'; ctx.lineWidth = 3; ctx.strokeText('★ PREMIER', 0, -44); ctx.fillText('★ PREMIER', 0, -44); } }
     else if (l.state === 'obra' && l.job && l.kind) drawSite(ctx, l.kind, l.stars, 1 - l.job.t / l.job.total, l.job.type !== 'build', t, palOf(l.kind), Math.max(0, Math.min(1, (l.job.age ?? 2) / 1.5, l.job.t / 1.2)));
     else if (l.kind) { drawBuilding(ctx, l.kind, l.stars, t, palOf(l.kind)); ctx.save(); ctx.translate(0, 34); drawStars(ctx, l.stars); ctx.restore(); if (l.premier) { ctx.save(); ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e8b81a'; ctx.strokeStyle = '#4a3300'; ctx.lineWidth = 2.5; ctx.strokeText('PREMIER', 0, 56); ctx.fillText('PREMIER', 0, 56); ctx.restore(); } if (l.selling) { ctx.save(); ctx.translate(78, 14); ctx.scale(0.62, 0.62); drawForSale(ctx, fmt(sellPrice(l)), true); ctx.restore(); } if (isHouse(l.kind)) { ctx.save(); ctx.translate(-66, 26); drawFace(ctx, appealOf(l)); ctx.restore(); } }
     if (l.state === 'obra' && l.job) { const p = 1 - l.job.t / l.job.total; ctx.fillStyle = '#000a'; ctx.fillRect(-32, -150, 64, 9); ctx.fillStyle = l.job.type === 'repair' ? '#f2a43a' : '#8fd16b'; ctx.fillRect(-30, -148, 60 * p, 5); ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000b'; ctx.lineWidth = 2.4; const lbl = l.job.type === 'upgrade' ? 'MEJORANDO' : l.job.type === 'repair' ? 'REPARANDO' : 'CONSTRUYENDO'; ctx.strokeText(lbl, 0, -154); ctx.fillText(lbl, 0, -154); ctx.font = '13px system-ui'; ctx.save(); ctx.translate(41, -140 + Math.sin(t * 9) * 2); ctx.rotate(Math.sin(t * 9) * 0.35); ctx.fillText('🔨', 0, 0); ctx.restore(); }
+    if (l.dirty) { ctx.save(); ctx.translate(46, -40); drawBubble(ctx, '🧹', t); ctx.restore(); }
     if (l.help) { ctx.save(); ctx.translate(-56, -86); drawBubble(ctx, '🏷️', t); ctx.restore(); }
     if (l.issue && !l.job) { ctx.save(); ctx.translate(-70, -90); drawBubble(ctx, ISSUES[l.issue.kind].icon, t); ctx.restore(); }
     if (l.coin > 0) { ctx.save(); ctx.translate(82, -20 + Math.sin(t * 4 + l.id) * 3); drawCoin(ctx, t); ctx.restore(); }
@@ -629,6 +645,7 @@ const act = {
   stage(l: Lot) { if (l.staged || l.issue || l.selling) return; if (!spend(Math.round(valueOf(l) * 0.015 / 100) * 100)) return; l.staged = true; sfx('done'); say('Casa presentada: venta más rápida y +5 %', false); },
   harvest(l: Lot) { if (!l.forest) return; l.forest = false; g.materials += 40; g.money += 4000; g.earned += 4000; sfx('coin'); say('Talaste el bosque: +40 materiales y +$4.000', false); },
   reforest(l: Lot) { if (l.forest || l.state !== 'propio') return; if (!spend(3000)) return; l.forest = true; sfx('done'); say('Reforestaste el solar (+3 de atractivo a los vecinos)', false); },
+  clean(l: Lot) { if (!l.dirty) return; if (!spend(500)) return; l.dirty = false; sfx('done'); say('Parque limpio', false); },
   doubleOffer(l: Lot) {
     if (l.state !== 'venta' || l.fsale || l.forest || !has('inmobiliaria')) return;
     const pr = Math.round((landOf(l) * 2 + BASE.rancho.value * 0.7) / 100) * 100; if (!spend(pr)) return;
@@ -746,10 +763,11 @@ function lotBody(l: Lot): string {
   let h = `<div class="info">${close}<h3>${k.name} ${house ? '★'.repeat(l.stars) + '☆'.repeat(4 - l.stars) : ''}</h3>`;
   if (l.issue) h += `<p>⚠️ <b>${ISSUES[l.issue.kind].text}</b>: sin renta hasta repararla.</p>`;
   else if (house) h += `<p>Renta: <b>${fmt(rentOf(l))}</b>/ciclo · Valor: <b>${fmt(sellPrice(l))}</b></p>`;
-  else h += `<p>${l.kind === 'costmart' ? 'Cada ciclo reparte ganancias (+' + fmt(25000) + ') y 100 materiales gratis. −5 de atractivo a los vecinos.' : l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : l.kind === 'tienda' ? (l.help ? '¡Se busca empleado! Sin ingresos hasta cubrir el puesto.' : 'Cada ciclo reparte ganancias según tus casas (+$400 por casa). Puede pedir empleados.') : l.kind === 'policia' ? 'Evita las multas por vecinos ruidosos.' : l.kind === 'hospital' ? 'Atiende las urgencias médicas: tus obreros no enferman.' : l.kind === 'inmobiliaria' ? 'Permite tasar y presentar tus casas para venderlas mejor.' : l.kind === 'negocios' ? 'Evita que las tiendas pidan empleados.' : l.kind === 'bomberos' ? 'Apaga los incendios antes de que dañen una casa.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Da +10 de atractivo a las casas vecinas.' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : ['correos', 'biblioteca', 'museo', 'cine', 'surf'].includes(l.kind!) ? 'Edificio cultural: da +5 de atractivo a las casas vecinas.' : (l.kind === 'pista' || l.kind === 'puerto') ? 'Da +10 de atractivo a las casas vecinas.' : 'Paga interés sobre tu dinero cada ciclo (varios bancos se reparten el dinero). Puedes donarlo: sin interés, pero sin impuestos.'}</p>`;
+  else h += `<p>${l.kind === 'costmart' ? 'Cada ciclo reparte ganancias (+' + fmt(25000) + ') y 100 materiales gratis. −5 de atractivo a los vecinos.' : l.kind === 'taller' ? 'Acelera obras y abarata trabajadores y reparaciones.' : l.kind === 'jardineria' ? 'Mantiene limpios los parques y fuentes.' : l.kind === 'reciclaje' ? 'Cada ciclo recicla +30 materiales.' : l.kind === 'fabrica' ? 'Cada ciclo da +$3.000. ' + (l.zone ? 'En zona industrial: casi no molesta.' : '−8 de atractivo a los vecinos; mejor en zona industrial.') : l.kind === 'monumento' ? 'Un hito del pueblo: +15 de atractivo a los vecinos.' : l.kind === 'energia' ? `Da energía a 8 casas (hay ${powerSupply()} de ${powerDemand()} necesarias).` : l.kind === 'parque' && l.dirty ? '🧹 Sucio: no da atractivo hasta limpiarlo.' : l.kind === 'tienda' ? (l.help ? '¡Se busca empleado! Sin ingresos hasta cubrir el puesto.' : 'Cada ciclo reparte ganancias según tus casas (+$400 por casa). Puede pedir empleados.') : l.kind === 'policia' ? 'Evita las multas por vecinos ruidosos.' : l.kind === 'hospital' ? 'Atiende las urgencias médicas: tus obreros no enferman.' : l.kind === 'inmobiliaria' ? 'Permite tasar y presentar tus casas para venderlas mejor.' : l.kind === 'negocios' ? 'Evita que las tiendas pidan empleados.' : l.kind === 'bomberos' ? 'Apaga los incendios antes de que dañen una casa.' : (l.kind === 'parque' || l.kind === 'fuente') ? 'Da +10 de atractivo a las casas vecinas.' : l.kind === 'aserradero' ? 'Materiales y permisos a mitad de precio.' : ['correos', 'biblioteca', 'museo', 'cine', 'surf'].includes(l.kind!) ? 'Edificio cultural: da +5 de atractivo a las casas vecinas.' : (l.kind === 'pista' || l.kind === 'puerto') ? 'Da +10 de atractivo a las casas vecinas.' : 'Paga interés sobre tu dinero cada ciclo (varios bancos se reparten el dinero). Puedes donarlo: sin interés, pero sin impuestos.'}</p>`;
   h += '<div class="btns">';
   if (l.issue) h += `<button class="alt" data-do="repair">🔧 Reparar<br><small>${fmt(repairCost(l))}</small></button>`;
   if (house && APPEAL_ON()) { const ap = appealOf(l); h += `<p>Atractivo: <b>${ap > 0 ? '+' : ''}${ap}</b> ${ap >= 5 ? '🙂' : ap <= -5 ? '🙁' : ''} <small>(rentas y valor ${ap >= 0 ? 'más altos' : 'más bajos'})</small></p>`; if (!l.paint) h += `<button class="alt" data-do="paint">🎨 Pintar<br><small>${fmt(2000)} · 15🪵</small></button>`; if (!l.garden) h += `<button class="alt" data-do="garden">🌷 Jardín<br><small>${fmt(3000)} · 20🪵</small></button>`; }
+  if (l.kind === 'parque' && l.dirty) h += `<button class="alt" data-do="clean">🧹 Limpiar<br><small>${fmt(500)}</small></button>`;
   if (l.kind === 'tienda') h += l.help ? `<button class="alt" data-do="helper">📢 Cubrir puesto<br><small>−1 trabajador</small></button>` : '';
   if (house && !l.issue && !l.selling && has('inmobiliaria')) { if (!l.appr) h += `<button class="alt" data-do="appraise">📈 Tasar<br><small>${fmt(Math.round(valueOf(l) * 0.02 / 100) * 100)} · valor +6 %</small></button>`; if (!l.staged) h += `<button class="alt" data-do="stage">🏷️ Presentar<br><small>${fmt(Math.round(valueOf(l) * 0.015 / 100) * 100)} · venta rápida +5 %</small></button>`; }
   if (house && !l.issue && !l.insp && has('taller')) h += `<button class="alt" data-do="inspect">🔍 Inspeccionar<br><small>${fmt(5000)}</small></button>`;
@@ -881,7 +899,7 @@ bottom.addEventListener('click', e => {
   else if (d.bp) { const k = d.bp as Kind; if (!g.blueprints.includes(k) && spend(bpCost(k))) { g.blueprints.push(k); sfx('buy'); } }
   else if (d.do && selected) {
     const [a, k] = d.do.split(':');
-    if (a === 'buy') act.buy(selected); else if (a === 'offer') act.offer(selected); else if (a === 'double') act.doubleOffer(selected); else if (a === 'helper') act.helper(selected); else if (a === 'appraise') act.appraise(selected); else if (a === 'stage') act.stage(selected); else if (a === 'harvest') act.harvest(selected); else if (a === 'reforest') act.reforest(selected); else if (a === 'build') act.build(selected, k as Kind);
+    if (a === 'buy') act.buy(selected); else if (a === 'offer') act.offer(selected); else if (a === 'clean') act.clean(selected); else if (a === 'double') act.doubleOffer(selected); else if (a === 'helper') act.helper(selected); else if (a === 'appraise') act.appraise(selected); else if (a === 'stage') act.stage(selected); else if (a === 'harvest') act.harvest(selected); else if (a === 'reforest') act.reforest(selected); else if (a === 'build') act.build(selected, k as Kind);
     else if (a === 'inspect') act.inspect(selected);
     else if (a === 'paint') act.paint(selected); else if (a === 'garden') act.garden(selected);
     else if (a === 'upgrade') act.upgrade(selected); else if (a === 'sell') { if (sellArm === selected.id) { sellArm = -1; act.sell(selected); } else { sellArm = selected.id; clearTimeout(sellTimer); sellTimer = window.setTimeout(() => { sellArm = -1; uiKey = ''; }, 3000); } } else if (a === 'repair') act.repair(selected);
@@ -960,5 +978,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 (window as any).__game = {
   analyzeAudio: analyze,
   showIntro,
-  api: { matCost, MAT_PACKS, landOf, fsalePrice, valueOf, permitFee, MAX_WORKERS, appealOf, totalAppeal, famine, drought, g: () => g, lv: () => lv, act, free, crew, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress, kindsAvail, costOk },
+  api: { matCost, MAT_PACKS, landOf, fsalePrice, valueOf, permitFee, MAX_WORKERS, appealOf, totalAppeal, famine, drought, blackout, powerSupply, powerDemand, g: () => g, lv: () => lv, act, free, crew, cost, bpCost, BASE, upCost, land, matPrice, hireCost, repairCost, rentTotal, rentOf, goalOk, sellPrice, tick, P, progress: () => progress, kindsAvail, costOk },
   sim: (sec: number) => { screen = 'game'; for (let i = 0; i < sec * 10 && g.status === 'play'; i++) tick(0.1); }, get: () => g, view, start: (i: number, c = false) => startLevel(i, c), go, select: (i: number | null) => { selected = i === null ? null : g.lots[i]; uiKey = ''; }, setTab: (t: Tab) => { tab = t; selected = null; uiKey = ''; }, screen: () => screen };

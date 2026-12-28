@@ -12,7 +12,7 @@ interface Spec {
   pal: string[][]; // [pared, tejado, moldura, acento]
 }
 const CIVIC = new Set(['banco', 'biblioteca', 'museo', 'hospital', 'negocios']);
-const NEWK = new Set(['policia', 'hospital', 'tienda', 'inmobiliaria', 'negocios']);
+const NEWK = new Set(['policia', 'hospital', 'tienda', 'inmobiliaria', 'negocios', 'jardineria', 'reciclaje', 'fabrica', 'monumento', 'energia']);
 export const SPECS: Record<string, Spec> = {
   correos: { w: 118, floors: 1, fh: 40, tex: 'brick', roof: 'hip', rh: 22, bays: 4, door: 0,
     pal: [['#a8483a', '#2f4f7a', '#f6efe0', '#2f5fa8'], ['#c9a478', '#6a3030', '#fff6e4', '#2f5a3f'], ['#8f5a4a', '#3a4a5a', '#f2e8d4', '#a82f2f'], ['#c8b8a0', '#4a3a5a', '#ffffff', '#2f5fa8']] },
@@ -34,6 +34,16 @@ export const SPECS: Record<string, Spec> = {
     pal: [['#e8dcc0', '#2f6a5a', '#ffffff', '#2f6a5a'], ['#dcd4e8', '#4a3a6a', '#ffffff', '#c8a02a'], ['#e0e8dc', '#3a5a3a', '#ffffff', '#2f5fa8'], ['#f0dcd0', '#7a3a2a', '#ffffff', '#2f6a5a']] },
   negocios: { w: 128, floors: 2, fh: 36, tex: 'metal', roof: 'flat', rh: 8, bays: 5, door: 0,
     pal: [['#cfd8e0', '#4a5a6a', '#ffffff', '#2f5fa8'], ['#d6d2c6', '#5a5a5a', '#ffffff', '#2f7a5a'], ['#c8d4de', '#3a4a5a', '#ffffff', '#c8a02a'], ['#d8d0e0', '#5a4a6a', '#ffffff', '#2f5fa8']] },
+  jardineria: { w: 118, floors: 1, fh: 36, tex: 'wood', roof: 'gable', rh: 20, bays: 3, door: 0.1,
+    pal: [['#cfe3b8', '#3a7a3f', '#ffffff', '#2f7a3f'], ['#e4e8c0', '#5a7a3a', '#ffffff', '#3a6a3f'], ['#d8e8d0', '#2f6a5a', '#ffffff', '#2f7a5a'], ['#eadfb8', '#6a7a3a', '#ffffff', '#3a7a3f']] },
+  reciclaje: { w: 128, floors: 1, fh: 40, tex: 'metal', roof: 'flat', rh: 8, bays: 4, door: 0.2,
+    pal: [['#b8d4c0', '#3a6a4a', '#ffffff', '#2f7a3f'], ['#c0d8d8', '#3a5a6a', '#ffffff', '#2f7a5a'], ['#c8d8b8', '#4a6a3a', '#ffffff', '#3a7a3f'], ['#b8ccd8', '#3a4a6a', '#ffffff', '#2f7a3f']] },
+  fabrica: { w: 150, floors: 1, fh: 46, tex: 'brick', roof: 'flat', rh: 8, bays: 6, door: 0.3,
+    pal: [['#9a6a54', '#4a4a52', '#e8e0d0', '#3a3a42'], ['#8a7a6a', '#3a3a42', '#e8e0d0', '#5a4a3a'], ['#a07a5a', '#4a4440', '#e8e0d0', '#3a3a42'], ['#8a8a92', '#3a3a42', '#e8e0d0', '#4a4a52']] },
+  monumento: { w: 120, floors: 2, fh: 40, tex: 'stone', roof: 'flat', rh: 12, bays: 3, door: 0,
+    pal: [['#e8e4d8', '#8a7a5a', '#ffffff', '#c8a02a'], ['#dcd8e0', '#5a5a7a', '#ffffff', '#c8a02a'], ['#e4dcc8', '#7a5a3a', '#ffffff', '#b8862a'], ['#d8e0e0', '#4a6a7a', '#ffffff', '#c8a02a']] },
+  energia: { w: 124, floors: 1, fh: 40, tex: 'metal', roof: 'flat', rh: 8, bays: 4, door: 0.2,
+    pal: [['#d8dce0', '#2f5fa8', '#ffffff', '#e8c04a'], ['#d0d8d0', '#2f7a5a', '#ffffff', '#e8c04a'], ['#dcd8d0', '#3a4a6a', '#ffffff', '#e8a313'], ['#d0dce4', '#2a5a8a', '#ffffff', '#e8c04a']] },
   cine: { w: 128, floors: 2, fh: 36, tex: 'stucco', roof: 'flat', rh: 8, bays: 3, door: 0,
     pal: [['#c8423a', '#2a2a36', '#f6e8c8', '#2a2a36'], ['#3a5a9a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#7a3a8a', '#2a2a36', '#f6e8c8', '#e8c04a'], ['#2f7a6a', '#2a2a36', '#f6e8c8', '#e8c04a']] },
   finca: { w: 152, floors: 2, fh: 40, tex: 'siding', roof: 'hip', rh: 22, bays: 7, door: 0,
@@ -346,11 +356,15 @@ export function renderBuilding(c: RC, kind: Kind, o: Opt) {
   if (kind === 'banco') { poly(c, [[-w / 2 + 16, yT - 12], [w / 2 - 16, yT - 12], [w / 2 - 16, yT - 36], [-w / 2 + 16, yT - 36]], '#244a2a', '#e8c04a', 2); c.font = 'bold 19px system-ui'; c.textAlign = 'center'; c.fillStyle = '#7cff7c'; c.strokeStyle = '#06200a'; c.lineWidth = 3; c.strokeText('$$$', 0, yT - 17); c.fillText('$$$', 0, yT - 17); c.beginPath(); c.fillStyle = '#fff8e0'; c.strokeStyle = '#3a2a14'; c.lineWidth = 1.5; c.arc(0, yT + 22, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, yT + 22); c.lineTo(0, yT + 17); c.moveTo(0, yT + 22); c.lineTo(4, yT + 24); c.stroke(); }
   if (kind === 'biblioteca' || kind === 'museo') { const txt = kind === 'biblioteca' ? 'BIBLIOTECA' : 'MUSEO'; poly(c, [[-w / 2 + 14, yT - 30], [w / 2 - 14, yT - 30], [w / 2 - 14, yT - 48], [-w / 2 + 14, yT - 48]], kind === 'museo' ? '#3a2a1a' : '#2a3f2a', '#e8c04a', 1.6); c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillStyle = '#f6e8b0'; c.fillText(txt, 0, yT - 35); }
   if (NEWK.has(kind)) { // letrero propio de cada edificio de servicio
-    const T: Record<string, [string, string, number]> = { policia: ['POLICÍA', '#1f3f7a', 44], hospital: ['HOSPITAL', '#c8302a', 52], tienda: ['TIENDA', '#3a7a3f', 36], inmobiliaria: ['INMOBILIARIA', '#2f6a5a', 56], negocios: ['NEGOCIOS', '#2f5fa8', 50] };
+    const T: Record<string, [string, string, number]> = { policia: ['POLICÍA', '#1f3f7a', 44], hospital: ['HOSPITAL', '#c8302a', 52], tienda: ['TIENDA', '#3a7a3f', 36], inmobiliaria: ['INMOBILIARIA', '#2f6a5a', 56], negocios: ['NEGOCIOS', '#2f5fa8', 50], jardineria: ['JARDINERÍA', '#2f7a3f', 50], reciclaje: ['RECICLAJE', '#2f7a5a', 48], fabrica: ['FÁBRICA', '#4a4a52', 40], monumento: ['MONUMENTO', '#8a6a1a', 52], energia: ['ENERGÍA', '#2f5fa8', 42] };
     const [txt, col, hw] = T[kind], sy = kind === 'hospital' || kind === 'negocios' ? yT - 34 : yT - 4;
     poly(c, [[-hw, sy], [hw, sy], [hw, sy - 15], [-hw, sy - 15]], col, '#fff', 1.4); c.font = 'bold 9.5px system-ui'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(txt, 0, sy - 4.5);
     if (kind === 'hospital') { c.fillStyle = '#c8302a'; c.fillRect(w / 2 - 22, yT - 74, 10, 28); c.fillRect(w / 2 - 31, yT - 65, 28, 10); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(w / 2 - 22, yT - 74, 10, 28); }
     if (kind === 'policia') { c.fillStyle = '#e8c04a'; c.beginPath(); c.moveTo(w / 2 - 20, yT - 52); c.lineTo(w / 2 - 12, yT - 49); c.lineTo(w / 2 - 12, yT - 40); c.lineTo(w / 2 - 20, yT - 35); c.lineTo(w / 2 - 28, yT - 40); c.lineTo(w / 2 - 28, yT - 49); c.closePath(); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 1.2; c.stroke(); }
+    if (kind === 'fabrica') { for (const [cx2, hh] of [[-w / 2 + 26, 54], [-w / 2 + 50, 42]] as [number, number][]) { c.fillStyle = '#7a4a3a'; c.fillRect(cx2 - 6, yT - hh, 12, hh + 10); c.fillStyle = '#d8d0c0'; c.fillRect(cx2 - 6, yT - hh, 12, 4); c.fillStyle = 'rgba(200,200,200,.55)'; c.beginPath(); c.arc(cx2 + 4 + Math.sin(seed + cx2) * 3, yT - hh - 8, 6, 0, 7); c.fill(); } }
+    if (kind === 'monumento') { c.fillStyle = '#e8e4d8'; poly(c, [[-9, yT - 12], [9, yT - 12], [6, yT - 88], [0, yT - 100], [-6, yT - 88]], '#e8e4d8', 'rgba(0,0,0,.45)', 1.4); c.fillStyle = '#c8a02a'; c.beginPath(); c.arc(0, yT - 106, 3.4, 0, 7); c.fill(); }
+    if (kind === 'energia') { for (let i = 0; i < 3; i++) { const px = -w / 2 + 14 + i * 34; poly(c, [[px, yT - 8], [px + 30, yT - 8], [px + 26, yT - 30], [px - 4, yT - 30]], '#1f3f7a', '#cfe0f4', 1.2); c.strokeStyle = '#8fb4e0'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(px + 13, yT - 8); c.lineTo(px + 11, yT - 30); c.stroke(); } }
+    if (kind === 'jardineria') { for (let i = 0; i < 5; i++) { c.fillStyle = ['#e8584a', '#f2c230', '#b86ad8', '#fff', '#e8584a'][i]; c.beginPath(); c.arc(-w / 2 + 14 + i * 22, 7, 3.4, 0, 7); c.fill(); c.fillStyle = '#c28a52'; c.fillRect(-w / 2 + 11 + i * 22, 8, 6, 5); } }
     if (kind === 'tienda') { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#c8302a'; c.fillRect(-w / 2 + 6 + i * ((w - 12) / 6), yT + 6, (w - 12) / 6, 9); } }
   }
   if (kind === 'correos') { // toldo, buzón y letrero

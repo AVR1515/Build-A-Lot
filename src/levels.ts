@@ -46,7 +46,7 @@ function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 
 const KL: Record<string, Kind> = { R: 'rancho', C: 'colonial', T: 'tudor', F: 'finca', M: 'mansion', K: 'castillo', W: 'taller', S: 'aserradero', B: 'banco' };
 /** Planos que se obtienen al terminar el nivel indicado (índice 0): a partir de ahí se heredan. */
-const BP_FROM: [number, Kind][] = [[3, 'colonial'], [5, 'correos'], [6, 'tudor'], [8, 'taller'], [9, 'biblioteca'], [10, 'finca'], [12, 'banco'], [16, 'mansion'], [19, 'aserradero'], [20, 'bomberos'], [24, 'museo'], [25, 'castillo'], [13, 'tienda'], [14, 'inmobiliaria'], [17, 'policia'], [21, 'hospital'], [22, 'negocios'], [29, 'pista'], [30, 'surf'], [31, 'cine'], [32, 'puerto']];
+const BP_FROM: [number, Kind][] = [[3, 'colonial'], [5, 'correos'], [6, 'tudor'], [8, 'taller'], [9, 'biblioteca'], [10, 'finca'], [12, 'banco'], [16, 'mansion'], [19, 'aserradero'], [20, 'bomberos'], [24, 'museo'], [25, 'castillo'], [13, 'tienda'], [14, 'inmobiliaria'], [15, 'jardineria'], [17, 'policia'], [18, 'reciclaje'], [19, 'fabrica'], [25, 'energia'], [27, 'monumento'], [21, 'hospital'], [22, 'negocios'], [29, 'pista'], [30, 'surf'], [31, 'cine'], [32, 'puerto']];
 
 interface Def {
   money: number; mat: number; w: number; dl: number; cols?: number;
@@ -139,7 +139,7 @@ export function makeLevel(id: number): Level {
   };
 }
 
-const ALL_KINDS: Kind[] = ['rancho', 'colonial', 'tudor', 'finca', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente', 'correos', 'biblioteca', 'museo', 'cine', 'pista', 'puerto', 'surf', 'bomberos', 'policia', 'hospital', 'tienda', 'inmobiliaria', 'negocios'];
+const ALL_KINDS: Kind[] = ['rancho', 'colonial', 'tudor', 'finca', 'mansion', 'castillo', 'taller', 'aserradero', 'banco', 'parque', 'fuente', 'correos', 'biblioteca', 'museo', 'cine', 'pista', 'puerto', 'surf', 'bomberos', 'policia', 'hospital', 'tienda', 'inmobiliaria', 'negocios', 'jardineria', 'reciclaje', 'fabrica', 'monumento', 'energia'];
 /** Modo Desafío: rondas infinitas, cada una más cara y exigente. */
 /** Campaña experta: los mismos niveles con metas de dinero un 25 % más altas y un 25 % menos de tiempo. */
 export function makeExpert(id: number): Level {

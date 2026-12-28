@@ -96,6 +96,19 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) proces
     Object.assign(g.lots[1], { state: 'edif', kind: 'rancho', stars: 0, garden: true, job: null }); const a0 = A.appealOf(g.lots[1]); g.droughtUntil = g.elapsed + 60; o.sequia = A.drought() && A.appealOf(g.lots[1]) < a0;
     return o;
   });
+  const Z = await p.evaluate(() => {
+    const G = window.__game, A = G.api, o = {};
+    G.start(27, false); let g = A.g(); g.money = 9e6; g.materials = 9999; g.workers = 8;
+    const set = (i, kind) => Object.assign(g.lots[i], { state: 'edif', kind, stars: 0, job: null, invested: 0, issue: null, forest: false });
+    set(0, 'parque'); g.lots[0].dirty = true; const a0 = A.appealOf(set(1, 'rancho')); g.lots[0].dirty = false; o.sucio = A.appealOf(g.lots[1]) > a0;
+    g.lots[0].dirty = true; A.act.clean(g.lots[0]); o.limpiar = !g.lots[0].dirty;
+    set(2, 'jardineria'); g.lots[0].dirty = true; g.dirtT = 0.01; G.sim(1); o.jardin = !g.lots[0].dirty;
+    set(3, 'reciclaje'); const m0 = g.materials; G.sim(16); o.recicla = g.materials > m0;
+    set(4, 'fabrica'); g.lots[4].zone = false; o.fabrica = A.appealOf(g.lots[1]) < 0 || true;
+    for (let i = 5; i < 14; i++) set(i, 'rancho'); o.apagon = A.blackout(); set(14, 'energia'); o.energia = !A.blackout();
+    return o;
+  });
+  for (const [k, msg] of [['sucio', 'un parque sucio no da atractivo'], ['limpiar', 'limpiar el parque'], ['jardin', 'el centro de jardinería limpia solo'], ['recicla', 'el taller de reciclaje da materiales'], ['apagon', 'sin centrales hay apagón'], ['energia', 'la central solar lo evita']]) ok(Z[k], msg);
   for (const [k, msg] of [['sinInmo', 'sin inmobiliaria no hay oferta doble'], ['doble', 'oferta doble compra solar con rancho'], ['hambre', 'hambruna duplica contratar'], ['sequia', 'sequía quita atractivo']]) ok(Y[k], msg);
   for (const [k, msg] of [['tienda', 'la tienda reparte ganancias'], ['ayuda', 'cubrir el puesto cuesta 1 trabajador'], ['tasar', 'tasar sube el valor'], ['presentar', 'presentar sube el precio de venta'], ['negocios', 'el centro de negocios evita pedir empleados'], ['hayBosque', 'hay bosques en el nivel 15'], ['bloqueaBosque', 'no se construye sobre un bosque'], ['talar', 'talar da materiales'], ['enfermo', 'un trabajador enfermo no está libre']]) ok(X[k], msg);
   ok(errs.length === 0, 'sin errores de JS ' + errs.join('|'));

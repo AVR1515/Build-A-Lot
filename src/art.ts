@@ -1,7 +1,7 @@
 // Arte procedural original: casas, edificios, terreno, personajes. Vista 3/4 (frente + lateral derecho).
 import { iconImg } from './icons';
 import { renderBuilding, renderAnim, dims as bdims } from './houses';
-export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos' | 'policia' | 'hospital' | 'tienda' | 'inmobiliaria' | 'negocios';
+export type Kind = 'rancho' | 'colonial' | 'tudor' | 'finca' | 'mansion' | 'castillo' | 'taller' | 'aserradero' | 'banco' | 'parque' | 'fuente' | 'correos' | 'biblioteca' | 'museo' | 'cine' | 'pista' | 'puerto' | 'surf' | 'costmart' | 'bomberos' | 'policia' | 'hospital' | 'tienda' | 'inmobiliaria' | 'negocios' | 'jardineria' | 'reciclaje' | 'fabrica' | 'monumento' | 'energia';
 export type Theme = 'verano' | 'lago' | 'otono' | 'nieve' | 'desierto' | 'costa';
 export const WORLD_W = 1024, WORLD_H = 700, MARGIN = 420;
 const EXT_W = WORLD_W + 2 * MARGIN;
@@ -19,6 +19,11 @@ export const STYLE: Record<Kind, Style> = {
   tienda:     { floors: 1, w: 112, wall: '#f0e2b0', roof: '#b8452e', trim: '#fff', door: '#3a7a3f', rh: 18, tex: 'siding' },
   inmobiliaria: { floors: 1, w: 110, wall: '#e8dcc0', roof: '#2f6a5a', trim: '#fff', door: '#2f6a5a', rh: 18, tex: 'stucco' },
   negocios:   { floors: 2, w: 128, wall: '#cfd8e0', roof: '#4a5a6a', trim: '#fff', door: '#2f5fa8', rh: 8, tex: 'metal' },
+  jardineria: { floors: 1, w: 118, wall: '#cfe3b8', roof: '#3a7a3f', trim: '#fff', door: '#2f7a3f', rh: 20, tex: 'wood' },
+  reciclaje:  { floors: 1, w: 128, wall: '#b8d4c0', roof: '#3a6a4a', trim: '#fff', door: '#2f7a3f', rh: 8, tex: 'metal' },
+  fabrica:    { floors: 1, w: 150, wall: '#9a6a54', roof: '#4a4a52', trim: '#e8e0d0', door: '#3a3a42', rh: 8, tex: 'brick' },
+  monumento:  { floors: 2, w: 120, wall: '#e8e4d8', roof: '#8a7a5a', trim: '#fff', door: '#c8a02a', rh: 12, tex: 'stone' },
+  energia:    { floors: 1, w: 124, wall: '#d8dce0', roof: '#2f5fa8', trim: '#fff', door: '#e8c04a', rh: 8, tex: 'metal' },
   bomberos:   { floors: 1, w: 148, wall: '#b8452e', roof: '#4a4a52', trim: '#f4efe2', door: '#d8382a', rh: 14, tex: 'brick' },
   rancho:     { floors: 1, w: 118, wall: '#b8553d', roof: '#3a3a42', trim: '#f4ead0', door: '#4a2c1a', rh: 24, tex: 'brick' },
   colonial:   { floors: 2, w: 108, wall: '#f4f1e6', roof: '#2d2f36', trim: '#ffffff', door: '#26407a', rh: 30, tex: 'siding', columns: true },
